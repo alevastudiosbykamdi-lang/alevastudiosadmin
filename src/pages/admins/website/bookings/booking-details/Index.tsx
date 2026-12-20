@@ -1,58 +1,89 @@
+import {
+  CheckCircle2,
+  ClipboardList,
+  ImagePlus,
+  PenLine,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StudioBookingDetailsPage from "../StudioBookingDetailsPage";
 import BookingDetailsPage from "./BookingDetail";
-import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router-dom";
+import PhotographyAssignmentsPage from "../Assignments";
+import PhotographyApprovalPage from "./Approval";
+import PhotographyMyAssignmentsPage from "../EditPhotos";
+
+interface BookingTab {
+  value: string;
+  label: string;
+  icon: LucideIcon;
+  content: React.ReactNode;
+}
+
+const tabs: BookingTab[] = [
+  {
+    value: "details",
+    label: "Booking Details",
+    icon: ClipboardList,
+    content: <BookingDetailsPage />,
+  },
+  {
+    value: "edit",
+    label: "Upload Photos",
+    icon: ImagePlus,
+    content: <StudioBookingDetailsPage />,
+  },
+  {
+    value: "assignments",
+    label: "Assignments",
+    icon: Users,
+    content: <PhotographyAssignmentsPage />,
+  },
+  {
+    value: "uploads",
+    label: "Edit Photos",
+    icon: PenLine,
+    content: <PhotographyMyAssignmentsPage />,
+  },
+  {
+    value: "approval",
+    label: "Approvals",
+    icon: CheckCircle2,
+    content: <PhotographyApprovalPage />,
+  },
+];
+
 const StudioBookingDetailPage = () => {
   return (
-    <>
-      <div className="py-10">
-        <Link
-          to="/bookings"
-          className="mb-5 inline-flex items-center gap-2 text-sm text-[#887a6d] transition hover:text-[#2c2825]"
-        >
-          <ArrowLeft size={16} />
-          Back to bookings
-        </Link>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#2c2825]">
-              Booking workspace
-            </h1>
-
-            <p className="mt-1 text-sm text-[#887a6d]">
-              View Information and Manage photos for this booking.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-6 py-6">
       <Tabs defaultValue="details" className="w-full">
-        <TabsList className="mb-6 grid h-12 w-full max-w-md grid-cols-2 rounded-xl bg-[#f1ece7] p-1">
-          <TabsTrigger
-            value="details"
-            className="rounded-lg text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-[black] data-[state=active]:shadow-sm"
-          >
-            Booking Details
-          </TabsTrigger>
+        {/* Tab bar: scrolls sideways on small screens */}
+        <div className="mb-6 overflow-x-auto border-b border-[#e5dacd]">
+          <TabsList className="flex h-auto w-max min-w-full justify-start gap-1 rounded-none bg-transparent p-0">
+            {tabs.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="group -mb-px flex h-auto shrink-0 items-center gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-[13px] font-medium text-[#29251f]/55 shadow-none transition hover:text-[#29251f] data-[state=active]:border-[#9b654b] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#29251f] data-[state=active]:shadow-none"
+              >
+                <Icon
+                  size={16}
+                  className="shrink-0 text-[#29251f]/35 transition group-data-[state=active]:text-[#9b654b]"
+                />
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-          <TabsTrigger
-            value="uploads"
-            className="rounded-lg text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-[black] data-[state=active]:shadow-sm"
-          >
-            Upload Photos
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="details" className="mt-0">
-          <BookingDetailsPage />
-        </TabsContent>
-
-        <TabsContent value="uploads" className="mt-0">
-          <StudioBookingDetailsPage />
-        </TabsContent>
+        {tabs.map(({ value, content }) => (
+          <TabsContent key={value} value={value} className="mt-0">
+            {content}
+          </TabsContent>
+        ))}
       </Tabs>
-    </>
+    </div>
   );
 };
 

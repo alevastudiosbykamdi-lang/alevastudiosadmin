@@ -31,6 +31,7 @@ export interface StudioGalleryPhoto {
   id: string;
   imageUrl: string;
   imagePublicId: string;
+  originalFileName:string
   caption: string | null;
   sortOrder: number;
   isSelected: boolean;

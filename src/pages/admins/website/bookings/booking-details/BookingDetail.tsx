@@ -5,7 +5,6 @@ import {
   useAdminStudioBooking,
   useReviewAdminStudioPayment,
   useUpdateAdminStudioBookingStatus,
-//   type StudioAdminBooking,
   type StudioAdminPayment,
   type StudioBookingStatus,
 } from "@/api/requests/bookings";
@@ -15,11 +14,9 @@ const formatCurrency = (amount: number | null | undefined) =>
 
 const formatDate = (date: string | null | undefined) => {
   if (!date) return "—";
-
   if (!date.includes("T")) return date;
 
   const parsed = new Date(date);
-
   if (Number.isNaN(parsed.getTime())) return date;
 
   return parsed.toLocaleDateString("en-GB", {
@@ -33,7 +30,6 @@ const formatTime = (time: string | null | undefined) => {
   if (!time) return "—";
 
   const [hours, minutes] = time.split(":");
-
   if (hours === undefined || minutes === undefined) return time;
 
   const date = new Date();
@@ -50,7 +46,6 @@ const formatDateTime = (date: string | null | undefined) => {
   if (!date) return "—";
 
   const parsed = new Date(date);
-
   if (Number.isNaN(parsed.getTime())) return date;
 
   return parsed.toLocaleString("en-GB", {
@@ -62,8 +57,7 @@ const formatDateTime = (date: string | null | undefined) => {
   });
 };
 
-const formatStatus = (status: string) =>
-  status.replaceAll("_", " ");
+const formatStatus = (status: string) => status.replaceAll("_", " ");
 
 const statusStyles: Record<string, string> = {
   pending_review: "bg-amber-50 text-amber-700",
@@ -96,7 +90,7 @@ const Section = ({
   description?: string;
   children: React.ReactNode;
 }) => (
-  <section className="rounded-2xl border border-[#eee7df] bg-white/30/30 p-5 sm:p-6">
+  <section className="rounded-2xl border border-[#eee7df] bg-white p-5 sm:p-6">
     <div className="mb-5">
       <h2 className="text-base font-semibold text-[#29251f]">{title}</h2>
       {description && (
@@ -151,131 +145,313 @@ const DetailRow = ({
   </div>
 );
 
+type PaymentReviewMode = "approve" | "reject" | null;
+
+interface PaymentCardProps {
+  payment: StudioAdminPayment;
+  reviewMode: PaymentReviewMode;
+  actualAmount: string;
+  rejectionReason: string;
+  isReviewing: boolean;
+  onOpenApprove: (payment: StudioAdminPayment) => void;
+  onOpenReject: (payment: StudioAdminPayment) => void;
+  onAmountChange: (value: string) => void;
+  onReasonChange: (value: string) => void;
+  onConfirmApprove: () => void;
+  onConfirmReject: () => void;
+  onCancelReview: () => void;
+}
+
 const PaymentCard = ({
   payment,
-  onApprove,
-  onReject,
+  reviewMode,
+  actualAmount,
+  rejectionReason,
   isReviewing,
-}: {
-  payment: StudioAdminPayment;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-  isReviewing: boolean;
-}) => (
-  <div className="rounded-xl border border-[#eee7df] p-4">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-semibold capitalize text-[#29251f]">
-          {payment.method?.replaceAll("_", " ") || "Payment"}
-        </h3>
-        <p className="mt-1 break-all text-xs text-[#887a6d]">
-          Reference: {payment.reference || "—"}
-        </p>
+  onOpenApprove,
+  onOpenReject,
+  onAmountChange,
+  onReasonChange,
+  onConfirmApprove,
+  onConfirmReject,
+  onCancelReview,
+}: PaymentCardProps) => {
+  const parsedAmount = Number(actualAmount);
+  const validAmount =
+    actualAmount.trim() !== "" &&
+    Number.isFinite(parsedAmount) &&
+    parsedAmount > 0 &&
+    Number.isInteger(parsedAmount * 100);
+
+  const validReason =
+    rejectionReason.trim().length >= 1 &&
+    rejectionReason.trim().length <= 500;
+
+  const canReview =
+    payment.method === "bank_transfer" &&
+    payment.paymentStatus === "pending_approval";
+
+  return (
+    <div className="rounded-xl border border-[#eee7df] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold capitalize text-[#29251f]">
+            {payment.method?.replaceAll("_", " ") || "Payment"}
+          </h3>
+          <p className="mt-1 break-all text-xs text-[#887a6d]">
+            Reference: {payment.reference || "—"}
+          </p>
+        </div>
+
+        <StatusBadge status={payment.paymentStatus} />
       </div>
 
-      <StatusBadge status={payment.paymentStatus} />
-    </div>
+      <div className="mt-4">
+        <DetailRow
+          label="Payment type"
+          value={formatStatus(payment.paymentType)}
+        />
 
-    <div className="mt-4">
-      <DetailRow
-        label="Payment type"
-        value={formatStatus(payment.paymentType)}
-      />
-      <DetailRow
-        label="Amount"
-        value={formatCurrency(payment.amount)}
-      />
-      <DetailRow
-        label="Submitted"
-        value={formatDateTime(payment.submittedAt)}
-      />
-      <DetailRow
-        label="Approved"
-        value={formatDateTime(payment.approvedAt)}
-      />
-      <DetailRow
-        label="Reviewed"
-        value={formatDateTime(payment.reviewedAt)}
-      />
-      <DetailRow
-        label="Reviewed by"
-        value={payment.reviewedBy?.fullName}
-      />
-      <DetailRow
-        label="Created"
-        value={formatDateTime(payment.createdAt)}
-      />
-      <DetailRow
-        label="Updated"
-        value={formatDateTime(payment.updatedAt)}
-      />
-    </div>
+        <DetailRow
+          label="Expected amount"
+          value={formatCurrency(payment.amount)}
+        />
 
-    <div className="mt-3 flex flex-wrap gap-4">
-      {payment.receiptUrl && (
-        <a
-          href={payment.receiptUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-medium text-[#9b654b] underline underline-offset-4"
-        >
-          View payment receipt
-        </a>
-      )}
+        <DetailRow
+          label="Actual amount received"
+          value={
+            payment.actualAmount != null
+              ? formatCurrency(payment.actualAmount)
+              : "Not recorded yet"
+          }
+          highlight={payment.actualAmount != null}
+        />
 
-      {payment.authorizationUrl && (
-        <a
-          href={payment.authorizationUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-medium text-[#9b654b] underline underline-offset-4"
-        >
-          View payment authorization
-        </a>
-      )}
-    </div>
+        <DetailRow
+          label="Submitted"
+          value={formatDateTime(payment.submittedAt)}
+        />
 
-    {payment.accessCode && (
-      <p className="mt-3 break-all text-xs text-[#887a6d]">
-        Access code: {payment.accessCode}
-      </p>
-    )}
+        <DetailRow
+          label="Approved"
+          value={formatDateTime(payment.approvedAt)}
+        />
 
-    {payment.paymentRejectionReason && (
-      <div className="mt-4 rounded-lg bg-red-50 p-3">
-        <p className="text-xs font-semibold text-red-700">
-          Rejection reason
-        </p>
-        <p className="mt-1 text-xs leading-5 text-red-600">
-          {payment.paymentRejectionReason}
-        </p>
+        <DetailRow
+          label="Reviewed"
+          value={formatDateTime(payment.reviewedAt)}
+        />
+
+        <DetailRow
+          label="Reviewed by"
+          value={payment.reviewedBy?.fullName}
+        />
+
+        <DetailRow
+          label="Created"
+          value={formatDateTime(payment.createdAt)}
+        />
+
+        <DetailRow
+          label="Updated"
+          value={formatDateTime(payment.updatedAt)}
+        />
       </div>
-    )}
 
-    {payment.method === "bank_transfer" &&
-      payment.paymentStatus === "pending_approval" && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={isReviewing}
-            onClick={() => onApprove(payment.id)}
-            className="rounded-lg bg-[#72513e] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-[#5d4031] disabled:opacity-50"
+      <div className="mt-3 flex flex-wrap gap-4">
+        {payment.receiptUrl && (
+          <a
+            href={payment.receiptUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-[#9b654b] underline underline-offset-4"
           >
-            Approve payment
-          </button>
+            View payment receipt
+          </a>
+        )}
 
-          <button
-            type="button"
-            disabled={isReviewing}
-            onClick={() => onReject(payment.id)}
-            className="rounded-lg border border-red-200 px-4 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+        {payment.authorizationUrl && (
+          <a
+            href={payment.authorizationUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-[#9b654b] underline underline-offset-4"
           >
-            Reject payment
-          </button>
+            View payment authorization
+          </a>
+        )}
+      </div>
+
+      {payment.accessCode && (
+        <p className="mt-3 break-all text-xs text-[#887a6d]">
+          Access code: {payment.accessCode}
+        </p>
+      )}
+
+      {payment.paymentRejectionReason && (
+        <div className="mt-4 rounded-lg bg-red-50 p-3">
+          <p className="text-xs font-semibold text-red-700">
+            Rejection reason
+          </p>
+          <p className="mt-1 text-xs leading-5 text-red-600">
+            {payment.paymentRejectionReason}
+          </p>
         </div>
       )}
-  </div>
-);
+
+      {payment.method === "paystack" && (
+        <p className="mt-4 rounded-lg bg-[#f7f0e8] p-3 text-xs leading-5 text-[#72513e]">
+          Paystack payments are verified automatically. Manual payment review
+          is not available for this payment method.
+        </p>
+      )}
+
+      {canReview && (
+        <div className="mt-4">
+          {!reviewMode ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={isReviewing}
+                onClick={() => onOpenApprove(payment)}
+                className="rounded-lg bg-[#72513e] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-[#5d4031] disabled:opacity-50"
+              >
+                Approve payment
+              </button>
+
+              <button
+                type="button"
+                disabled={isReviewing}
+                onClick={() => onOpenReject(payment)}
+                className="rounded-lg border border-red-200 px-4 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+              >
+                Reject payment
+              </button>
+            </div>
+          ) : (
+            <div
+              className={`rounded-xl border p-4 ${
+                reviewMode === "approve"
+                  ? "border-[#d8ad91] bg-[#fdfaf7]"
+                  : "border-red-200 bg-red-50/40"
+              }`}
+            >
+              {reviewMode === "approve" ? (
+                <>
+                  <h4 className="text-sm font-semibold text-[#29251f]">
+                    Confirm amount received
+                  </h4>
+
+                  <p className="mt-1 text-xs leading-5 text-[#887a6d]">
+                    Enter the actual amount that reached the bank account.
+                    This amount will be used to update the customer's payment
+                    balance.
+                  </p>
+
+                  <div className="mt-4">
+                    <label className="mb-2 block text-xs font-medium text-[#51483f]">
+                      Actual amount received (₦)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={actualAmount}
+                      onChange={(event) =>
+                        onAmountChange(event.target.value)
+                      }
+                      placeholder="Enter amount received"
+                      disabled={isReviewing}
+                      className="w-full rounded-lg border border-[#e8ded3] bg-white px-3 py-3 text-sm text-[#29251f] outline-none focus:border-[#9b654b] disabled:opacity-60"
+                    />
+
+                    <p className="mt-2 text-[11px] text-[#887a6d]">
+                      Expected payment: {formatCurrency(payment.amount)}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={onConfirmApprove}
+                      disabled={!validAmount || isReviewing}
+                      className="rounded-lg bg-[#72513e] px-4 py-2.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isReviewing ? "Processing..." : "Confirm approval"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onCancelReview}
+                      disabled={isReviewing}
+                      className="rounded-lg border border-[#e8ded3] bg-white px-4 py-2.5 text-xs text-[#51483f] disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h4 className="text-sm font-semibold text-red-700">
+                    Reject payment
+                  </h4>
+
+                  <p className="mt-1 text-xs leading-5 text-[#887a6d]">
+                    Provide a reason for rejecting this payment. This reason
+                    will be saved with the payment record.
+                  </p>
+
+                  <div className="mt-4">
+                    <label className="mb-2 block text-xs font-medium text-[#51483f]">
+                      Reason for rejection
+                    </label>
+
+                    <textarea
+                      value={rejectionReason}
+                      onChange={(event) =>
+                        onReasonChange(event.target.value)
+                      }
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Explain why this payment is being rejected..."
+                      disabled={isReviewing}
+                      className="w-full resize-none rounded-lg border border-[#e8ded3] bg-white p-3 text-sm text-[#29251f] outline-none focus:border-[#9b654b] disabled:opacity-60"
+                    />
+
+                    <p className="mt-1 text-right text-[11px] text-[#887a6d]">
+                      {rejectionReason.trim().length}/500 characters
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={onConfirmReject}
+                      disabled={!validReason || isReviewing}
+                      className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isReviewing ? "Processing..." : "Confirm rejection"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onCancelReview}
+                      disabled={isReviewing}
+                      className="rounded-lg border border-[#e8ded3] bg-white px-4 py-2.5 text-xs text-[#51483f] disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const BookingDetailsPage = () => {
   const { bookingId } = useParams<{ bookingId: string }>();
@@ -290,10 +466,14 @@ const BookingDetailsPage = () => {
   const updateStatus = useUpdateAdminStudioBookingStatus();
   const reviewPayment = useReviewAdminStudioPayment();
 
-  const [status, setStatus] = useState<StudioBookingStatus>("pending_review");
-  const [rejectionPaymentId, setRejectionPaymentId] = useState<string | null>(
+  const [status, setStatus] =
+    useState<StudioBookingStatus>("pending_review");
+
+  const [reviewingPaymentId, setReviewingPaymentId] = useState<string | null>(
     null,
   );
+  const [reviewMode, setReviewMode] = useState<PaymentReviewMode>(null);
+  const [actualAmount, setActualAmount] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
 
   useEffect(() => {
@@ -302,47 +482,88 @@ const BookingDetailsPage = () => {
     }
   }, [booking?.id, booking?.status]);
 
+  const resetPaymentReview = () => {
+    setReviewingPaymentId(null);
+    setReviewMode(null);
+    setActualAmount("");
+    setRejectionReason("");
+  };
+
   const handleStatusUpdate = () => {
     if (!booking) return;
 
-    updateStatus.mutate(
-      {
-        id: booking.id,
-        payload: { status },
-      },
-    );
+    updateStatus.mutate({
+      id: booking.id,
+      payload: { status },
+    });
   };
 
-  const handleApprovePayment = (paymentId: string) => {
-    if (!booking) return;
+  const handleOpenApprove = (payment: StudioAdminPayment) => {
+    setReviewingPaymentId(payment.id);
+    setReviewMode("approve");
+    setActualAmount("");
+    setRejectionReason("");
+  };
+
+  const handleOpenReject = (payment: StudioAdminPayment) => {
+    setReviewingPaymentId(payment.id);
+    setReviewMode("reject");
+    setActualAmount("");
+    setRejectionReason("");
+  };
+
+  const handleApprovePayment = () => {
+    if (!booking || !reviewingPaymentId) return;
+
+    const amount = Number(actualAmount);
+
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !Number.isInteger(amount * 100)
+    ) {
+      return;
+    }
 
     reviewPayment.mutate(
       {
         id: booking.id,
         payload: {
           paymentStatus: "paid",
-          paymentId,
+          paymentId: reviewingPaymentId,
+          actualAmount: amount,
+        },
+      },
+      {
+        onSuccess: () => {
+          resetPaymentReview();
         },
       },
     );
   };
 
   const handleRejectPayment = () => {
-    if (!booking || !rejectionPaymentId || !rejectionReason.trim()) return;
+    if (
+      !booking ||
+      !reviewingPaymentId ||
+      !rejectionReason.trim() ||
+      rejectionReason.trim().length > 500
+    ) {
+      return;
+    }
 
     reviewPayment.mutate(
       {
         id: booking.id,
         payload: {
           paymentStatus: "rejected",
-          paymentId: rejectionPaymentId,
+          paymentId: reviewingPaymentId,
           paymentRejectionReason: rejectionReason.trim(),
         },
       },
       {
         onSuccess: () => {
-          setRejectionPaymentId(null);
-          setRejectionReason("");
+          resetPaymentReview();
         },
       },
     );
@@ -377,7 +598,7 @@ const BookingDetailsPage = () => {
           ← Back to bookings
         </Link>
 
-        <div className="mt-8 rounded-2xl border border-red-100 bg-white/30/30 p-8 text-center">
+        <div className="mt-8 rounded-2xl border border-red-100 bg-white p-8 text-center">
           <h2 className="text-base font-semibold text-[#29251f]">
             Unable to load booking
           </h2>
@@ -401,7 +622,6 @@ const BookingDetailsPage = () => {
   return (
     <div className="min-h-screen bg-[#faf9f7]">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
         <Link
           to="/bookings"
           className="inline-flex items-center gap-2 text-xs font-medium text-[#887a6d] transition hover:text-[#9b654b]"
@@ -410,8 +630,7 @@ const BookingDetailsPage = () => {
           Back to bookings
         </Link>
 
-        {/* Header */}
-        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#eee7df] bg-white/30/30 p-5 sm:flex-row sm:items-center sm:p-7">
+        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#eee7df] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#9b654b]">
               Studio booking
@@ -439,10 +658,8 @@ const BookingDetailsPage = () => {
           </div>
         </div>
 
-        {/* Main layout */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
-            {/* Customer */}
             <Section
               title="Customer information"
               description="Contact details for this booking."
@@ -458,9 +675,7 @@ const BookingDetailsPage = () => {
                 />
                 <InfoItem
                   label="Phone number"
-                  value={
-                    booking.customer?.phone || booking.phoneNumber
-                  }
+                  value={booking.customer?.phone || booking.phoneNumber}
                 />
                 <InfoItem
                   label="Customer ID"
@@ -473,16 +688,12 @@ const BookingDetailsPage = () => {
               </InfoGrid>
             </Section>
 
-            {/* Booking schedule */}
             <Section
               title="Booking schedule"
               description="The customer's main studio session."
             >
               <InfoGrid>
-                <InfoItem
-                  label="Service"
-                  value={booking.service?.name}
-                />
+                <InfoItem label="Service" value={booking.service?.name} />
                 <InfoItem
                   label="Booking date"
                   value={formatDate(booking.schedule?.date)}
@@ -523,7 +734,6 @@ const BookingDetailsPage = () => {
               )}
             </Section>
 
-            {/* Makeup schedule */}
             {booking.makeupSchedule && (
               <Section
                 title="Makeup schedule"
@@ -550,7 +760,6 @@ const BookingDetailsPage = () => {
               </Section>
             )}
 
-            {/* Booking items */}
             <Section
               title="Booking items"
               description="Services and extras included in this booking."
@@ -563,13 +772,13 @@ const BookingDetailsPage = () => {
                       className="rounded-xl border border-[#eee7df] p-4"
                     >
                       <div className="flex flex-col gap-4 sm:flex-row">
-                        {item.imageUrl && (
+                        {/* {item.imageUrl && (
                           <img
                             src={item.imageUrl}
                             alt={item.name}
                             className="h-28 w-full rounded-lg object-cover sm:h-24 sm:w-28"
                           />
-                        )}
+                        )} */}
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -587,25 +796,12 @@ const BookingDetailsPage = () => {
                             </p>
                           </div>
 
-                          {item.description && (
-                            <p className="mt-3 text-xs leading-5 text-[#887a6d]">
-                              {item.description}
-                            </p>
-                          )}
-
-                          {item.tagline && (
-                            <p className="mt-2 text-xs italic text-[#887a6d]">
-                              {item.tagline}
-                            </p>
-                          )}
+                      
                         </div>
                       </div>
 
                       <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#eee7df] pt-4 sm:grid-cols-3">
-                        <InfoItem
-                          label="Quantity"
-                          value={item.quantity}
-                        />
+                        <InfoItem label="Quantity" value={item.quantity} />
                         <InfoItem
                           label="Unit price"
                           value={formatCurrency(item.unitPrice)}
@@ -677,7 +873,6 @@ const BookingDetailsPage = () => {
               </div>
             </Section>
 
-            {/* Moods and inspirations */}
             {(booking.moods?.length > 0 ||
               booking.inspirations?.length > 0) && (
               <Section
@@ -734,7 +929,6 @@ const BookingDetailsPage = () => {
               </Section>
             )}
 
-            {/* Additional information */}
             {(booking.specialRequests || booking.additionalNotes) && (
               <Section
                 title="Additional information"
@@ -770,7 +964,6 @@ const BookingDetailsPage = () => {
               </Section>
             )}
 
-            {/* Payment history */}
             <Section
               title="Payment history"
               description="All payment attempts and submitted receipts for this booking."
@@ -781,12 +974,19 @@ const BookingDetailsPage = () => {
                     <PaymentCard
                       key={payment.id}
                       payment={payment}
-                      onApprove={handleApprovePayment}
-                      onReject={(paymentId) => {
-                        setRejectionPaymentId(paymentId);
-                        setRejectionReason("");
-                      }}
+                      reviewMode={
+                        reviewingPaymentId === payment.id ? reviewMode : null
+                      }
+                      actualAmount={actualAmount}
+                      rejectionReason={rejectionReason}
                       isReviewing={reviewPayment.isPending}
+                      onOpenApprove={handleOpenApprove}
+                      onOpenReject={handleOpenReject}
+                      onAmountChange={setActualAmount}
+                      onReasonChange={setRejectionReason}
+                      onConfirmApprove={handleApprovePayment}
+                      onConfirmReject={handleRejectPayment}
+                      onCancelReview={resetPaymentReview}
                     />
                   ))}
                 </div>
@@ -797,59 +997,12 @@ const BookingDetailsPage = () => {
                   </p>
                 </div>
               )}
-
-              {rejectionPaymentId && (
-                <div className="mt-4 rounded-xl border border-red-200 bg-red-50/40 p-4">
-                  <label className="mb-2 block text-xs font-semibold text-[#51483f]">
-                    Reason for rejecting this payment
-                  </label>
-
-                  <textarea
-                    value={rejectionReason}
-                    onChange={(event) =>
-                      setRejectionReason(event.target.value)
-                    }
-                    rows={3}
-                    placeholder="Enter the reason for rejection..."
-                    className="w-full resize-none rounded-lg border border-[#e8ded3] bg-white/30/30 p-3 text-sm text-[#29251f] outline-none focus:border-[#9b654b]"
-                  />
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleRejectPayment}
-                      disabled={
-                        !rejectionReason.trim() ||
-                        reviewPayment.isPending
-                      }
-                      className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-medium text-white disabled:opacity-50"
-                    >
-                      {reviewPayment.isPending
-                        ? "Processing..."
-                        : "Confirm rejection"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRejectionPaymentId(null);
-                        setRejectionReason("");
-                      }}
-                      className="rounded-lg border border-[#e8ded3] bg-white/30/30 px-4 py-2.5 text-xs text-[#51483f]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
             </Section>
           </div>
 
-          {/* Right sidebar */}
           <aside className="space-y-6 lg:sticky lg:top-6">
-            {/* Financial summary */}
             {financial && (
-              <section className="rounded-2xl border border-[#eee7df] bg-white/30/30 p-5">
+              <section className="rounded-2xl border border-[#eee7df] bg-white p-5">
                 <h2 className="text-base font-semibold text-[#29251f]">
                   Financial summary
                 </h2>
@@ -912,8 +1065,7 @@ const BookingDetailsPage = () => {
               </section>
             )}
 
-            {/* Booking status */}
-            <section className="rounded-2xl border border-[#eee7df] bg-white/30/30 p-5">
+            <section className="rounded-2xl border border-[#eee7df] bg-white p-5">
               <h2 className="text-base font-semibold text-[#29251f]">
                 Booking status
               </h2>
@@ -935,7 +1087,7 @@ const BookingDetailsPage = () => {
                 onChange={(event) =>
                   setStatus(event.target.value as StudioBookingStatus)
                 }
-                className="w-full rounded-lg border border-[#e8ded3] bg-white/30/30 px-3 py-3 text-sm text-[#51483f] outline-none focus:border-[#9b654b]"
+                className="w-full rounded-lg border border-[#e8ded3] bg-white px-3 py-3 text-sm text-[#51483f] outline-none focus:border-[#9b654b]"
               >
                 <option value="pending_review">Pending review</option>
                 <option value="in_progress">In progress</option>
@@ -954,8 +1106,7 @@ const BookingDetailsPage = () => {
               </button>
             </section>
 
-            {/* Booking metadata */}
-            <section className="rounded-2xl border border-[#eee7df] bg-white/30/30 p-5">
+            <section className="rounded-2xl border border-[#eee7df] bg-white p-5">
               <h2 className="text-sm font-semibold text-[#29251f]">
                 Booking information
               </h2>
@@ -984,10 +1135,9 @@ const BookingDetailsPage = () => {
               </div>
             </section>
 
-            {/* Upload photos */}
             <Link
               to={`/bookings/${booking.id}`}
-              className="block rounded-xl border border-[#9b654b] bg-white/30/30 px-4 py-3 text-center text-xs font-semibold text-[#9b654b] transition hover:bg-[#f8f1eb]"
+              className="block rounded-xl border border-[#9b654b] bg-white px-4 py-3 text-center text-xs font-semibold text-[#9b654b] transition hover:bg-[#f8f1eb]"
             >
               Open booking / upload photos
             </Link>

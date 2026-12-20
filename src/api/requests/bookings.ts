@@ -1,7 +1,4 @@
 
-
-
-
 import { apiGet, apiPatch } from "../clients";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -20,11 +17,12 @@ export type StudioPaymentStatus =
   | "rejected"
   | "failed";
 
-  export interface StudioAdminMood {
+export interface StudioAdminMood {
   id: string;
   name: string;
   imageUrl: string | null;
 }
+
 export interface StudioBookingFilters {
   status?: StudioBookingStatus;
   paymentStatus?: StudioPaymentStatus;
@@ -58,7 +56,13 @@ export interface StudioAdminPayment {
   paymentType: "studio";
   method: "bank_transfer" | "paystack";
   reference: string;
+
+  /** Expected amount requested or initiated for this payment. */
   amount: number;
+
+  /** Actual amount received. Null until the payment is approved. */
+  actualAmount?: number | null;
+
   paymentStatus: StudioPaymentStatus;
   receiptUrl: string | null;
   receiptPublicId: string | null;
@@ -93,7 +97,7 @@ export interface StudioBookingFinancialSummary {
 export interface StudioAdminBooking {
   id: string;
   status: StudioBookingStatus;
-  bookingReference:string;
+  bookingReference: string;
   submittedAt: string | null;
   items: StudioAdminBookingItem[];
   total: number | null;
@@ -144,8 +148,7 @@ export interface StudioAdminBooking {
     configuredPrice: number | null;
     makeupPriceSnapshot: number | null;
   }>;
-    moods: StudioAdminMood[];
-
+  moods: StudioAdminMood[];
   createdAt: string;
   updatedAt: string;
 }
@@ -179,12 +182,21 @@ export const getAdminStudioBookingById = (id: string) =>
 export const updateAdminStudioBookingStatus = (
   id: string,
   payload: { status: StudioBookingStatus },
-) => apiPatch<StudioAdminBooking>(`/api/admin/studio/bookings/${id}/status`, payload);
+) =>
+  apiPatch<StudioAdminBooking>(
+    `/api/admin/studio/bookings/${id}/status`,
+    payload,
+  );
 
+/**
+ * Bank transfer approval requires the admin to enter the actual amount received.
+ * Paystack payments are verified automatically and cannot be manually reviewed.
+ */
 export type ReviewStudioPaymentPayload =
   | {
       paymentStatus: "paid";
       paymentId?: string;
+      actualAmount?: number;
     }
   | {
       paymentStatus: "rejected";
@@ -195,7 +207,11 @@ export type ReviewStudioPaymentPayload =
 export const reviewAdminStudioPayment = (
   id: string,
   payload: ReviewStudioPaymentPayload,
-) => apiPatch<StudioAdminBooking>(`/api/admin/studio/bookings/${id}/payment`, payload);
+) =>
+  apiPatch<StudioAdminBooking>(
+    `/api/admin/studio/bookings/${id}/payment`,
+    payload,
+  );
 
 export const useAdminStudioBookings = (filters?: StudioBookingFilters) =>
   useQuery({
@@ -221,10 +237,16 @@ export const useUpdateAdminStudioBookingStatus = () => {
       id: string;
       payload: { status: StudioBookingStatus };
     }) => updateAdminStudioBookingStatus(id, payload),
-    onSuccess: () => {
+
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: STUDIO_BOOKINGS_KEY });
+      queryClient.invalidateQueries({
+        queryKey: [...STUDIO_BOOKINGS_KEY, variables.id],
+      });
+
       toast.success("Booking status updated successfully");
     },
+
     onError: (error) => toast.error(errorMessage(error)),
   });
 };
@@ -240,10 +262,16 @@ export const useReviewAdminStudioPayment = () => {
       id: string;
       payload: ReviewStudioPaymentPayload;
     }) => reviewAdminStudioPayment(id, payload),
-    onSuccess: () => {
+
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: STUDIO_BOOKINGS_KEY });
+      queryClient.invalidateQueries({
+        queryKey: [...STUDIO_BOOKINGS_KEY, variables.id],
+      });
+
       toast.success("Payment review submitted successfully");
     },
+
     onError: (error) => toast.error(errorMessage(error)),
   });
 };

@@ -30,6 +30,10 @@ import ContactPage from "./pages/admins/contact/Index";
 import ComingSoonPage from "./components/shared/ComingSoon";
 import ServiceDetailPage from "./pages/admins/website/home/Services/service-detail/Index";
 import StudioBookingDetailPage from "./pages/admins/website/bookings/booking-details/Index";
+import ServiceMakeupPage from "./pages/admins/services/makeup/Index";
+import MakeupDetailsPage from "./pages/admins/services/makeup/MakeupDetails";
+import AdminSharedServiceBookings from "./pages/admins/services/SharedBookings";
+import SettingsPage from "./pages/admins/settings/Index";
 function App() {
   return (
     <Routes>
@@ -42,7 +46,11 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/moments" element={<MomentsPage />} />
           <Route path="/hero" element={<HeroPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/makeup-booking" element={<AdminSharedServiceBookings type={"makeup"}/>} />
+          <Route path="/rental-booking" element={<AdminSharedServiceBookings type={"rentals"}/>} />
+          <Route path="/video-booking" element={<AdminSharedServiceBookings type={"videography"}/>} />
           <Route path="/services/:id" element={<ServiceDetailPage />} />
 
           <Route path="/gallery" element={<GalleryPage />} />
@@ -52,11 +60,20 @@ function App() {
           <Route path="/clients" element={<ComingSoonPage />} />
           <Route path="/testimonials" element={<ComingSoonPage />} />
           <Route path="/staff" element={<ComingSoonPage />} />
-          <Route path="/makeup-booking" element={<ComingSoonPage />} />
-<Route
-  path="/bookings/:bookingId"
-  element={<StudioBookingDetailPage />}
+          <Route path="/service/:type" element={<ServiceMakeupPage />} />
+        <Route
+  path="/service/:type/create"
+  element={<MakeupDetailsPage />}
 />
+<Route
+  path="/service/:type/create/:id"
+  element={<MakeupDetailsPage />}
+/>
+          <Route path="/makeup-booking" element={<ComingSoonPage />} />
+          <Route
+            path="/bookings/:bookingId"
+            element={<StudioBookingDetailPage />}
+          />
           <Route path="/create" element={<CreateProductPage />} />
 
           <Route path="/user" element={<UserManagement />} />

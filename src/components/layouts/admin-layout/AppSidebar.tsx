@@ -57,9 +57,54 @@ const navMain: { title: string; items: NavItem[] }[] = [
         iconNormal: projectIcon,
         iconActive: activeIcon3,
       },
-        {
+      {
         title: "Makeup Bookings",
         url: "/makeup-booking",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },
+         {
+        title: "Rentals Bookings",
+        url: "/rental-booking",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },   {
+        title: "Video Bookings",
+        url: "/video-booking",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },
+      // {
+      //   title: "Clients",
+      //   url: "/clients",
+      //   iconNormal: usersIcon,
+      //   iconActive: activeIcon1,
+      // },
+    ],
+  },
+  {
+    title: "Services",
+    items: [
+      {
+        title: "Photography",
+        url: "/services",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },   {
+        title: "Makeup",
+        url: "/service/makeup",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },
+        {
+        title: "Rentals",
+        url: "/service/rentals",
+        iconNormal: projectIcon,
+        iconActive: activeIcon3,
+      },
+        {
+        title: "Videography",
+        url: "/service/videography",
         iconNormal: projectIcon,
         iconActive: activeIcon3,
       },
@@ -109,6 +154,7 @@ const navMain: { title: string; items: NavItem[] }[] = [
         iconNormal: projectIcon,
         iconActive: activeIcon3,
       },
+
       // {
       //   title: "Collections",
       //   url: "/collections",
@@ -139,12 +185,7 @@ const navMain: { title: string; items: NavItem[] }[] = [
         iconNormal: researchIcon,
         iconActive: activeIcon4,
       },
-      {
-        title: "Services",
-        url: "/services",
-        iconNormal: projectIcon,
-        iconActive: activeIcon3,
-      },
+
       // {
       //   title: "Website Content",
       //   url: "/content",
@@ -361,7 +402,7 @@ export function MobileSidebarTrigger() {
         <NavContent
           onNavigate={() =>
             document.dispatchEvent(
-              new KeyboardEvent("keydown", { key: "Escape" })
+              new KeyboardEvent("keydown", { key: "Escape" }),
             )
           }
         />
@@ -380,7 +421,8 @@ export function AppSidebar() {
     <Sidebar className="border-r   border-[#d9cfbf]">
       <SidebarHeader className="border-b border-white/10 bg-[#2c2825] px-7 pb-6 pt-8">
         <div className="flex items-center gap-2">
-          {/* <img src={logo} alt="logo" /> */}<p className="text-white text-3xl">ALEVA</p>
+          {/* <img src={logo} alt="logo" /> */}
+          <p className="text-white text-3xl">ALEVA</p>
           <div></div>
         </div>
       </SidebarHeader>
@@ -406,7 +448,10 @@ export function AppSidebar() {
                         isActive={isActive}
                         className="group h-auto gap-3.5 rounded-none border border-transparent px-3.5 py-2.5 transition-all hover:bg-white/[0.05]! data-[active=true]:border-[#c89f72]/35 data-[active=true]:bg-[#c89f72]/15!"
                       >
-                        <Link to={item.url} className="flex items-center gap-3.5">
+                        <Link
+                          to={item.url}
+                          className="flex items-center gap-3.5"
+                        >
                           <img
                             src={isActive ? item.iconActive : item.iconNormal}
                             alt=""

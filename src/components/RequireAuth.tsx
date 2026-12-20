@@ -8,7 +8,7 @@ export function RequireAuth() {
   const initialized = useAuthInitialized();
   const user = useSyncExternalStore(authStorage.subscribe, authStorage.getUser, authStorage.getUser);
   if (!initialized) return null;
-  if (!user || !["admin", "super_admin"].includes(user.role)) {
+  if (!user || !["admin", "super_admin", "staff"].includes(user.role)) {
     return <Navigate to="/" state={{ from: location }} replace />;
   }
   return <Outlet />;

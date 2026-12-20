@@ -1,5 +1,6 @@
 import { apiPost, apiRequest } from "../client";
 import type { AuthSession } from "@/lib/auth-storage";
+import { apiGet } from "../clients";
 export interface VerifyCodeResponse {
   success: boolean;
   message: string;
@@ -18,6 +19,23 @@ export interface VerifyCodeResponse {
     };
   };
 }
+  
+export interface AuthMeResponse {
+  success: boolean;
+  message: string;
+  data: {
+    id: string;
+    email: string;
+    fullName: string;
+    avatarUrl: string | null;
+    isActive: boolean;
+    phone: string | null;
+    role: string;
+  };
+}
+
+
+
 export function authLogin(payload: { email: string; password: string }) {
     return apiRequest("/user/login", {
       method: "POST",
@@ -39,3 +57,8 @@ export const verifyCode = (payload: { email: string; code: string }) => {
     return apiPost<{ success: boolean; message: string; data: AuthSession }>("/api/auth/verify-code", payload);
   };
   
+
+
+export const getCurrentUser = () => {
+  return apiGet<AuthMeResponse>("/api/auth/me");
+};

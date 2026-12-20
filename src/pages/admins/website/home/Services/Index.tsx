@@ -34,7 +34,7 @@ const ServicesPage = () => {
       >
         <TabsList className="flex h-auto w-full shrink-0 flex-row justify-start gap-1 overflow-x-auto rounded-none border-b border-[#ded3c5] bg-transparent p-0 pb-2 md:w-fit md:min-w-0 md:flex-col md:items-stretch md:overflow-visible md:border-b-0 md:border-r md:pb-0 md:pr-3">
           <TabsTrigger value="services" className={tabClass}>
-            Services
+            Photograph
           </TabsTrigger>
 
           <TabsTrigger value="inspirations" className={tabClass}>

@@ -1,5 +1,6 @@
 
 import type { StudioAdminBooking } from "@/api/requests/bookings";
+import { formatDate } from "@/utils/formatDate";
 import { StatusPill } from "@/utils/getStatusStyle";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
@@ -39,11 +40,11 @@ export const getStudioBookingColumns =
       ),
     },
     {
-      accessorKey: "service.name",
-      header: "Service",
+      accessorKey: "service.createdAt",
+      header: "Order Date",
       cell: ({ row }) => (
         <span className="text-xs text-[#51483f]">
-          {row.original.service?.name || "—"}
+          {formatDate(row.original.createdAt) || "—"}
         </span>
       ),
     },

@@ -1,7 +1,9 @@
 import { authStorage, initializeAuth } from "@/lib/auth-storage";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const isAuthEndpoint = (endpoint: string) => endpoint.startsWith("/api/auth/") || endpoint.startsWith("/user/login") || endpoint.startsWith("/user/request-password-reset");
+const isAuthEndpoint = (endpoint: string) => 
+  // endpoint.startsWith("/api/auth/") || 
+endpoint.startsWith("/user/login") || endpoint.startsWith("/user/request-password-reset");
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
   if (!isAuthEndpoint(endpoint) && authStorage.getStatus() === "initializing") await initializeAuth();
