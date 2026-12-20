@@ -1,6 +1,6 @@
+
 import { useEffect, useRef, useState } from "react";
-import logo from "@/assets/images/soibi.png";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { authStorage, logout } from "@/lib/auth-storage";
 import { requestCode, verifyCode } from "@/api/requests/auth";
@@ -18,6 +18,7 @@ const LogIn = () => {
   const [countdown, setCountdown] = useState(0);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -38,13 +39,16 @@ const LogIn = () => {
       setCountdown(RESEND_SECONDS);
 
       setTimeout(() => inputRefs.current[0]?.focus(), 0);
+      toast.success("Verification code sent to your email.");
     },
 
     onError: (error) => {
       console.error("Failed to send login code:", error);
+      toast.error(
+        (error as Error).message || "Unable to send verification code."
+      );
     },
   });
-  const navigate = useNavigate();
 
   const verifyCodeMutation = useMutation({
     mutationFn: verifyCode,
@@ -52,7 +56,6 @@ const LogIn = () => {
     onSuccess: (response) => {
       const session = response.data;
       const user = session.user;
-      console.log(user,"user")
 
       authStorage.setSession(session);
 
@@ -64,20 +67,25 @@ const LogIn = () => {
         void logout();
         setDigits(["", "", "", "", "", ""]);
         toast.error("You are not authorised to access this portal.");
-        
         return;
       }
 
       navigate("/analytics", { replace: true });
     },
+
     onError: (error) => {
-      toast.error("Code verification failed:" + (error as Error).message);
-      console.log("Code verification failed:", error);
+      toast.error(
+        "Code verification failed: " + (error as Error).message
+      );
+
       setDigits(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     },
   });
-  const handleSendCode = (event: React.FormEvent<HTMLFormElement>) => {
+
+  const handleSendCode = (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     if (!email.trim()) return;
@@ -101,7 +109,10 @@ const LogIn = () => {
 
     const fullCode = next.join("");
 
-    if (fullCode.length === digits.length) {
+    if (
+      fullCode.length === digits.length &&
+      !verifyCodeMutation.isPending
+    ) {
       verifyCodeMutation.mutate({
         email,
         code: fullCode,
@@ -111,15 +122,23 @@ const LogIn = () => {
 
   const handleDigitKeyDown = (
     index: number,
-    event: React.KeyboardEvent<HTMLInputElement>,
+    event: React.KeyboardEvent<HTMLInputElement>
   ) => {
-    if (event.key === "Backspace" && !digits[index] && index > 0) {
+    if (
+      event.key === "Backspace" &&
+      !digits[index] &&
+      index > 0
+    ) {
       inputRefs.current[index - 1]?.focus();
     }
   };
 
-  const handleDigitPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+  const handleDigitPaste = (
+    event: React.ClipboardEvent<HTMLInputElement>
+  ) => {
     event.preventDefault();
+
+    if (verifyCodeMutation.isPending) return;
 
     const pasted = event.clipboardData
       .getData("text")
@@ -136,7 +155,9 @@ const LogIn = () => {
 
     setDigits(next);
 
-    inputRefs.current[Math.min(pasted.length, digits.length - 1)]?.focus();
+    inputRefs.current[
+      Math.min(pasted.length, digits.length - 1)
+    ]?.focus();
 
     if (pasted.length === digits.length) {
       verifyCodeMutation.mutate({
@@ -155,111 +176,112 @@ const LogIn = () => {
   };
 
   return (
-    <div className="flex min-h-screen p-3 bg-[#F8F6F2]">
-      {/* Left — Brand panel */}
-      <div className="relative hidden rounded-xl  w-[52%] overflow-hidden bg-[#171411] lg:block">
-        <div className="absolute h-full bg-[#2F1C3D] inset-0">
-          {/* <img
-            src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&h=1600&fit=crop&auto=format&q=85"
-            alt="Soibi Fashion"
-            className="h-full rounded-lg w-full object-cover opacity-45"
-          /> */}
+    <div className="flex min-h-screen bg-[#f7f0e8] p-3">
+      {/* Brand panel */}
+      <div className="relative hidden w-[52%] overflow-hidden rounded-xl bg-[#29251f] lg:block">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#9b654b] via-[#29251f] to-[#29251f]" />
 
-          {/* <div className="absolute inset-0 bg-gradient-to-t from-[#171411] via-[#171411]/45 to-[#171411]/20" /> */}
-        </div>
+        <div className="absolute -right-32 top-20 h-96 w-96 rounded-full border border-[#d8ad91]/20" />
+        <div className="absolute -right-20 top-32 h-80 w-80 rounded-full border border-[#d8ad91]/15" />
+        <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full border border-[#d8ad91]/15" />
 
         <div className="relative z-10 flex h-full flex-col justify-between p-14">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-md bg-white">
-              <img
-                src={logo}
-                alt="Soibi Fashion"
-                className="h-full w-full object-cover"
-              />
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-md border border-[#d8ad91]/40 bg-[#f7f0e8]/10">
+              <span className="font-serif text-2xl text-[#f7f0e8]">
+                A
+              </span>
             </div>
 
             <div>
-              <p className="text-[15px] font-medium tracking-wide text-white">
-                Aleva Studios By Kamdii
+              <p className="text-base font-medium tracking-wide text-white">
+                Aleva Studios
               </p>
-
-              <p className="mt-0.5 text-[11px] uppercase tracking-[0.2em] text-[#B79DC6]">
-                Admin Portal
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.25em] text-[#d8ad91]">
+                By Kamdi
               </p>
             </div>
           </div>
 
           <div className="max-w-lg">
-            <div className="mb-6 h-px w-12 bg-[#C8A96B]" />
+            <div className="mb-7 h-px w-14 bg-[#d8ad91]" />
 
-            {/* <h1 className="font-serif text-4xl font-medium leading-[1.15] tracking-tight text-white xl:text-5xl">
-              Fashion is not just
+            <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.25em] text-[#d8ad91]">
+              Studio Management
+            </p>
+
+            <h1 className="font-serif text-5xl font-medium leading-[1.15] tracking-tight text-white xl:text-6xl">
+              Creativity deserves
               <br />
-              what you wear.
-            </h1> */}
+              exceptional
+              <br />
+              management.
+            </h1>
 
-            {/* <p className="mt-6 max-w-md text-sm leading-7 text-white/65">
-              Manage your collections, products, orders, and everything that
-              brings The Soibi Fashion to life.
-            </p> */}
+            <p className="mt-7 max-w-md text-sm leading-7 text-white/65">
+              Your central space for managing studio bookings,
+              services, clients, payments, and the everyday
+              operations of Aleva Studios.
+            </p>
           </div>
 
           <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-white/40">
-            <span>Est. The Soibi Fashion</span>
+            <span>Aleva Studios By Kamdi</span>
             <span>Admin Access</span>
           </div>
         </div>
       </div>
 
-      {/* Right — Login */}
+      {/* Login panel */}
       <div className="relative flex min-h-screen flex-1 flex-col items-center justify-center px-6 py-12">
-        {/* Mobile logo */}
+        {/* Mobile branding */}
         <div className="mb-14 flex items-center gap-3 lg:hidden">
-          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-md bg-[#171411]">
-            <img
-              src={logo}
-              alt="Soibi Fashion"
-              className="h-full w-full object-cover"
-            />
+          <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#29251f]">
+            <span className="font-serif text-2xl text-[#f7f0e8]">
+              A
+            </span>
           </div>
 
           <div>
-            <p className="text-[15px] font-medium text-[#B79DC6]">
-              Aleva Studios By Kamdi
+            <p className="text-[15px] font-medium text-[#29251f]">
+              Aleva Studios
             </p>
-
-            <p className="mt-0.5 text-[11px] uppercase tracking-[0.18em] text-[#B79DC6]">
-              Admin Portal
+            <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-[#9b654b]">
+              By Kamdi · Admin Portal
             </p>
           </div>
         </div>
 
         <div className="w-full max-w-[380px]">
-          {/* Email */}
+          {/* Email view */}
           {view === "email" && (
             <>
               <div className="mb-10">
-                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#2F1C3Dz]">
+                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#9b654b]">
                   Welcome back
                 </p>
 
-                <h2 className="font-serif text-[2.35rem] font-medium leading-tight tracking-tight text-[#171411]">
+                <h2 className="font-serif text-[2.35rem] font-medium leading-tight tracking-tight text-[#29251f]">
                   Sign in to your account
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-[#78716C]">
-                  Enter your authorised email address and we&apos;ll send you a
-                  secure login code.
+                <p className="mt-4 text-sm leading-6 text-[#78716c]">
+                  Enter your authorised email address and we'll
+                  send you a secure login code.
                 </p>
               </div>
 
               <form onSubmit={handleSendCode} className="space-y-5">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-[#29231F]">
+                  <label
+                    htmlFor="login-email"
+                    className="mb-2 block text-sm font-medium text-[#29251f]"
+                  >
                     Email address
                   </label>
 
                   <input
+                    id="login-email"
                     type="email"
                     name="email"
                     required
@@ -267,14 +289,14 @@ const LogIn = () => {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="h-[52px] w-full rounded-md border border-[#DED8D0] bg-white px-4 text-sm text-[#29231F] outline-none transition focus:border-[#C8A96B] focus:ring-1 focus:ring-[#C8A96B]/20"
+                    className="h-[52px] w-full rounded-md border border-[#ded8d0] bg-white px-4 text-sm text-[#29251f] outline-none transition focus:border-[#9b654b] focus:ring-1 focus:ring-[#9b654b]/20"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={requestCodeMutation.isPending}
-                  className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-md bg-[#2F1C3D] text-sm font-medium text-white transition-all duration-200 hover:bg-[#29231F] disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]"
+                  className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-md bg-[#29251f] text-sm font-medium text-white transition-all duration-200 hover:bg-[#9b654b] disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]"
                 >
                   {requestCodeMutation.isPending ? (
                     <Loader2 size={19} className="animate-spin" />
@@ -285,71 +307,65 @@ const LogIn = () => {
               </form>
 
               <div className="my-9 flex items-center gap-4">
-                <div className="h-px flex-1 bg-[#E4DED6]" />
+                <div className="h-px flex-1 bg-[#e4ded6]" />
 
-                <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#A8A29E]">
+                <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#a8a29e]">
                   Secure access
                 </span>
 
-                <div className="h-px flex-1 bg-[#E4DED6]" />
+                <div className="h-px flex-1 bg-[#e4ded6]" />
               </div>
 
-              <div className="rounded-md border border-[#E7E0D7] bg-[#FDFBF8] px-5 py-4">
+              <div className="rounded-md border border-[#e7e0d7] bg-[#fdfbf8] px-5 py-4">
                 <div className="flex gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFE7D8]">
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      className="text-[#9A7946]"
-                    >
-                      <path d="M12 3l8 4v5c0 4.5-3.1 7.7-8 9-4.9-1.3-8-4.5-8-9V7l8-4Z" />
-                      <path d="M9 12l2 2 4-4" />
-                    </svg>
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d8ad91]/30">
+                    <ShieldCheck
+                      size={16}
+                      className="text-[#9b654b]"
+                    />
                   </div>
 
-                  <p className="text-xs leading-5 text-[#78716C]">
-                    Admin access is restricted to authorised Soibi Fashion team
-                    members. A six-digit verification code will be sent to your
-                    email.
+                  <p className="text-xs leading-5 text-[#78716c]">
+                    Admin access is restricted to authorised
+                    Aleva Studios team members. A six-digit
+                    verification code will be sent to your email.
                   </p>
                 </div>
               </div>
 
-              <p className="mt-8 text-center text-[11px] leading-5 text-[#A8A29E]">
-                Your verification code expires after a limited time and can only
-                be used once.
+              <p className="mt-8 text-center text-[11px] leading-5 text-[#a8a29e]">
+                Your verification code expires after a limited
+                time and can only be used once.
               </p>
             </>
           )}
 
-          {/* Code */}
+          {/* Verification view */}
           {view === "code" && (
             <>
               <button
                 type="button"
                 onClick={() => setView("email")}
-                className="mb-6 flex items-center gap-2 text-sm text-[#78716C] transition-colors hover:text-[#171411]"
+                className="mb-6 flex items-center gap-2 text-sm text-[#78716c] transition-colors hover:text-[#29251f]"
               >
                 <ArrowLeft size={16} />
                 Back
               </button>
 
               <div className="mb-10">
-                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#A8864F]">
+                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#9b654b]">
                   Verification
                 </p>
 
-                <h2 className="font-serif text-[2.35rem] font-medium leading-tight tracking-tight text-[#171411]">
+                <h2 className="font-serif text-[2.35rem] font-medium leading-tight tracking-tight text-[#29251f]">
                   Enter your code
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-[#78716C]">
+                <p className="mt-4 text-sm leading-6 text-[#78716c]">
                   We sent a 6-digit verification code to{" "}
-                  <span className="font-medium text-[#171411]">{email}</span>.
+                  <span className="font-medium text-[#29251f]">
+                    {email}
+                  </span>.
                 </p>
               </div>
 
@@ -362,26 +378,32 @@ const LogIn = () => {
                     }}
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     maxLength={1}
                     value={digit}
                     disabled={verifyCodeMutation.isPending}
                     onChange={(event) =>
                       handleDigitChange(index, event.target.value)
                     }
-                    onKeyDown={(event) => handleDigitKeyDown(index, event)}
+                    onKeyDown={(event) =>
+                      handleDigitKeyDown(index, event)
+                    }
                     onPaste={handleDigitPaste}
-                    className="h-12 w-12 rounded-md border border-[#DED8D0] bg-white text-center text-xl font-semibold text-[#171411] outline-none transition focus:border-[#C8A96B] focus:ring-1 focus:ring-[#C8A96B]/20 disabled:opacity-60"
+                    className="h-12 w-12 rounded-md border border-[#ded8d0] bg-white text-center text-xl font-semibold text-[#29251f] outline-none transition focus:border-[#9b654b] focus:ring-1 focus:ring-[#9b654b]/20 disabled:opacity-60"
                   />
                 ))}
               </div>
 
               {verifyCodeMutation.isPending && (
                 <div className="mt-5 flex justify-center">
-                  <Loader2 size={19} className="animate-spin text-[#A8864F]" />
+                  <Loader2
+                    size={19}
+                    className="animate-spin text-[#9b654b]"
+                  />
                 </div>
               )}
 
-              <div className="mt-7 text-center text-sm text-[#78716C]">
+              <div className="mt-7 text-center text-sm text-[#78716c]">
                 {countdown > 0 ? (
                   <span>Resend code in {countdown}s</span>
                 ) : (
@@ -389,7 +411,7 @@ const LogIn = () => {
                     type="button"
                     onClick={handleResend}
                     disabled={requestCodeMutation.isPending}
-                    className="font-medium text-[#171411] underline underline-offset-4 disabled:opacity-60"
+                    className="font-medium text-[#9b654b] underline underline-offset-4 disabled:opacity-60"
                   >
                     {requestCodeMutation.isPending
                       ? "Sending..."
@@ -398,27 +420,30 @@ const LogIn = () => {
                 )}
               </div>
 
-              <div className="mt-9 rounded-md border border-[#E7E0D7] bg-[#FDFBF8] px-5 py-4">
-                <p className="text-center text-xs leading-5 text-[#78716C]">
-                  The code is valid for a limited time and can only be used
-                  once.
+              <div className="mt-9 rounded-md border border-[#e7e0d7] bg-[#fdfbf8] px-5 py-4">
+                <p className="text-center text-xs leading-5 text-[#78716c]">
+                  The code is valid for a limited time and can
+                  only be used once.
                 </p>
               </div>
             </>
           )}
         </div>
 
-        <p className="absolute bottom-6 text-[10px] tracking-wide text-[#B5ADA3]">
-          © {new Date().getFullYear()} The Soibi Fashion
+        <p className="absolute bottom-6 text-[10px] tracking-wide text-[#a8a29e]">
+          © {new Date().getFullYear()} Aleva Studios By Kamdi
         </p>
       </div>
+
       <Toaster
         position="top-right"
         richColors
         toastOptions={{
           classNames: {
-            success: "!bg-[#EAF7E9] !border !border-[#C9A22733] !text-[black]",
-            error: "!bg-[#FDECEC] !border !border-[#DE0D0D33] !text-[#DE0D0D]",
+            success:
+              "!bg-[#f0f5ed] !border !border-[#c9d9c0] !text-[#29251f]",
+            error:
+              "!bg-[#fdf0ed] !border !border-[#e8c6bd] !text-[#9b3f32]",
           },
         }}
       />

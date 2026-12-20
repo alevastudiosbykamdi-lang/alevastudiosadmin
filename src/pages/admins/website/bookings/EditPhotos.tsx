@@ -45,6 +45,7 @@ const PhotographyMyAssignmentsPage = () => {
   >([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [uploadingPhotoId, setUploadingPhotoId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -72,10 +73,12 @@ const PhotographyMyAssignmentsPage = () => {
     loadUser();
   }, []);
 
-  const loadAssignments = async () => {
+  // silent = refresh in the background without swapping the page for the
+  // full-screen loader.
+  const loadAssignments = async (silent = false) => {
     if (!bookingId) return;
 
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError("");
 
     try {
@@ -94,7 +97,7 @@ const PhotographyMyAssignmentsPage = () => {
       console.error(err);
       setError("Unable to load your photo assignments.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -248,7 +251,7 @@ const PhotographyMyAssignmentsPage = () => {
       setSuccess("Edited photo uploaded successfully.");
       setSelectedPhoto(null);
 
-      await loadAssignments();
+      await loadAssignments(true);
 
       if (isAdmin) {
         await loadUnassignedPhotos();
@@ -387,13 +390,18 @@ const PhotographyMyAssignmentsPage = () => {
 
           <button
             type="button"
-            onClick={() => {
-              loadAssignments();
-              if (isAdmin) loadUnassignedPhotos();
+            disabled={refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              await Promise.all([
+                loadAssignments(true),
+                isAdmin ? loadUnassignedPhotos() : Promise.resolve(),
+              ]);
+              setRefreshing(false);
             }}
-            className="rounded-xl border border-[#d9c5b6] bg-white px-5 py-3 text-sm font-medium text-[#6c5142] transition hover:bg-[#fbf7f3]"
+            className="rounded-xl border border-[#d9c5b6] bg-white px-5 py-3 text-sm font-medium text-[#6c5142] transition hover:bg-[#fbf7f3] disabled:opacity-60"
           >
-            Refresh
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
