@@ -42,9 +42,6 @@ import {
 
 import SharedAvailabilityManager from "@/components/shared/AvailabilityManager";
 import { imageUpload } from "@/lib/ImageUpload";
-// ============================================================
-// TYPES
-// ============================================================
 
 type SharedServiceType = "makeup" | "videography" | "rentals";
 
@@ -73,9 +70,6 @@ const getServiceLabel = (type: SharedServiceType) => {
   }
 };
 
-// ============================================================
-// INITIAL VALUES
-// ============================================================
 
 const initialForm: CreateMakeupServiceInput = {
   name: "",
@@ -95,9 +89,6 @@ const initialAddonForm: CreateSharedServiceAddonInput = {
   sortOrder: 0,
 };
 
-// ============================================================
-// PAGE
-// ============================================================
 
 const MakeupDetailsPage = () => {
   const navigate = useNavigate();
@@ -130,9 +121,7 @@ const MakeupDetailsPage = () => {
   const [editingAddonId, setEditingAddonId] =
     useState<string | null>(null);
 
-  // ============================================================
   // QUERIES
-  // ============================================================
 
   const {
     data: service,
@@ -145,9 +134,7 @@ const MakeupDetailsPage = () => {
     isLoading: isLoadingAddons,
   } = useGetSharedServiceAddons(serviceType, id || "");
 
-  // ============================================================
   // MUTATIONS
-  // ============================================================
 
   const createMutation = useCreateSharedService();
   const updateMutation = useUpdateSharedService();
@@ -163,9 +150,7 @@ const MakeupDetailsPage = () => {
     createAddonMutation.isPending ||
     updateAddonMutation.isPending;
 
-  // ============================================================
   // LOAD SERVICE
-  // ============================================================
 
   useEffect(() => {
     if (!service || !isEditing) return;
@@ -181,9 +166,7 @@ const MakeupDetailsPage = () => {
     });
   }, [service, isEditing]);
 
-  // ============================================================
   // SERVICE FORM HELPERS
-  // ============================================================
 
   const updateField = <K extends keyof CreateMakeupServiceInput>(
     field: K,
@@ -195,9 +178,7 @@ const MakeupDetailsPage = () => {
     }));
   };
 
-  // ============================================================
   // CLOUDINARY IMAGE UPLOAD
-  // ============================================================
 
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -279,9 +260,7 @@ const MakeupDetailsPage = () => {
     );
   };
 
-  // ============================================================
   // ADD-ON FORM HELPERS
-  // ============================================================
 
   const updateAddonField = <
     K extends keyof CreateSharedServiceAddonInput,
@@ -333,9 +312,7 @@ const MakeupDetailsPage = () => {
     sortOrder: Number(addonForm.sortOrder || 0),
   });
 
-  // ============================================================
   // DRAFT ADD-ONS
-  // ============================================================
 
   const addDraftAddon = () => {
     if (!validateAddon()) return;
@@ -355,9 +332,7 @@ const MakeupDetailsPage = () => {
     );
   };
 
-  // ============================================================
   // EXISTING ADD-ONS
-  // ============================================================
 
   const startEditingAddon = (addon: SharedServiceAddon) => {
     setEditingAddonId(addon.id);
@@ -436,9 +411,7 @@ const MakeupDetailsPage = () => {
     );
   };
 
-  // ============================================================
   // SUBMIT SERVICE
-  // ============================================================
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
@@ -574,9 +547,7 @@ const MakeupDetailsPage = () => {
     }
   };
 
-  // ============================================================
   // INVALID TYPE
-  // ============================================================
 
   if (!isValidType) {
     return (
@@ -595,9 +566,7 @@ const MakeupDetailsPage = () => {
     );
   }
 
-  // ============================================================
   // LOADING / ERROR
-  // ============================================================
 
   if (isEditing && isLoadingService) {
     return (
@@ -627,13 +596,8 @@ const MakeupDetailsPage = () => {
     );
   }
 
-  // ============================================================
-  // RENDER
-  // ============================================================
-
   return (
     <div className="max-w-5xl space-y-7">
-      {/* HEADER */}
       <div>
         <Button
           variant="ghost"
@@ -666,7 +630,6 @@ const MakeupDetailsPage = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* BASIC INFORMATION */}
         <Card className="border-[#eee8e2] bg-white/30 shadow-none">
           <CardHeader>
             <CardTitle className="text-base text-[#29251f]">
@@ -708,7 +671,6 @@ const MakeupDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* PRICING AND DURATION */}
         <Card className="border-[#eee8e2] bg-white/30 shadow-none">
           <CardHeader>
             <CardTitle className="text-base text-[#29251f]">
@@ -765,7 +727,6 @@ const MakeupDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* CLOUDINARY IMAGES */}
         <Card className="border-[#eee8e2] bg-white/30 shadow-none">
           <CardHeader>
             <CardTitle className="text-base text-[#29251f]">
@@ -855,7 +816,6 @@ const MakeupDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* ADD-ONS */}
         <Card className="border-[#eee8e2] bg-white/30 shadow-none">
           <CardHeader>
             <CardTitle className="text-base text-[#29251f]">
@@ -989,7 +949,6 @@ const MakeupDetailsPage = () => {
               </Button>
             </div>
 
-            {/* EXISTING ADD-ONS */}
             {isEditing && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -1078,7 +1037,6 @@ const MakeupDetailsPage = () => {
               </div>
             )}
 
-            {/* DRAFT ADD-ONS */}
             {!isEditing && draftAddons.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-sm font-medium text-[#29251f]">
@@ -1123,7 +1081,6 @@ const MakeupDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* PUBLISHING */}
         <Card className="border-[#eee8e2] bg-white/30 shadow-none">
           <CardHeader>
             <CardTitle className="text-base text-[#29251f]">
@@ -1169,7 +1126,6 @@ const MakeupDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* AVAILABILITY */}
         {isEditing && id && (
           <Card className="border-[#eee8e2] bg-white/30 shadow-none">
             <CardHeader>

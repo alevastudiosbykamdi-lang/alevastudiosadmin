@@ -1,8 +1,8 @@
 
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { useMakeup, type Makeup } from "@/api/requests/makeup";
 import { DataTable } from "@/components/shared/table/DataTable";
-import { getMakeupColumns } from "@/data/table-colums/makeup-column";
+import { MakeupColumns } from "@/data/table-colums/makeup-column";
 import MakeupDrawer from "../../drawer/MakeupDrawer";
 
 type Filter = "all" | "active" | "inactive";
@@ -22,33 +22,24 @@ const MakeupPage = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleEdit = useCallback((item: Makeup) => {
+  const handleEdit = (item: Makeup) => {
     setSelectedMakeup(item);
     setIsDrawerOpen(true);
-  }, []);
+  };
 
   const handleSaved = () => {
     setIsDrawerOpen(false);
     setSelectedMakeup(null);
   };
 
-  const columns = useMemo(
-    () => getMakeupColumns(),
-    [handleEdit]
-  );
-
   const activeCount = makeup.filter((item) => item.isActive).length;
 
-  const filtered = useMemo(
-    () =>
-      makeup.filter((item) =>
-        filter === "all"
-          ? true
-          : filter === "active"
-            ? item.isActive
-            : !item.isActive
-      ),
-    [makeup, filter]
+  const filtered = makeup.filter((item) =>
+    filter === "all"
+      ? true
+      : filter === "active"
+        ? item.isActive
+        : !item.isActive
   );
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -182,7 +173,7 @@ const MakeupPage = () => {
               </div>
 
               <DataTable
-                columns={columns as any}
+                columns={MakeupColumns}
                 data={rows}
                 onRowClick={handleEdit}
                 page={currentPage}

@@ -29,7 +29,6 @@ const GalleryPage = () => {
   const createImage = useCreateGalleryImage();
   const deleteImage = useDeleteGalleryImage();
 
-  // Only covers the Cloudinary upload step; saving/deleting use the mutations above.
   const [uploadingFile, setUploadingFile] = useState(false);
   const uploading = uploadingFile || createImage.isPending;
 

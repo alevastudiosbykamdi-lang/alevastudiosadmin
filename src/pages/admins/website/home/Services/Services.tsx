@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+
+import { useState } from "react";
 import { useStudioServices, type StudioService } from "@/api/requests/services";
 import { DataTable } from "@/components/shared/table/DataTable";
 import ServiceDrawer from "./ServicesDrawer";
-import { getServiceColumns } from "@/data/table-colums/services-column";
+import { ServiceColumns } from "@/data/table-colums/services-column";
 
 type Filter = "all" | "active" | "inactive";
 
@@ -23,34 +24,29 @@ const ServicesPage = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleEdit = useCallback((item: StudioService) => {
+  const handleEdit = (item: StudioService) => {
     setSelectedService(item);
     setIsDrawerOpen(true);
-  }, []);
+  };
 
   const handleSaved = () => {
     setIsDrawerOpen(false);
     setSelectedService(null);
   };
 
-  const columns = useMemo(() => getServiceColumns(), [handleEdit]);
-
   const activeCount = services.filter((item) => item.isActive).length;
 
-  const filtered = useMemo(
-    () =>
-      services.filter((item) =>
-        filter === "all"
-          ? true
-          : filter === "active"
-            ? item.isActive
-            : !item.isActive
-      ),
-    [services, filter]
+  const filtered = services.filter((item) =>
+    filter === "all"
+      ? true
+      : filter === "active"
+        ? item.isActive
+        : !item.isActive
   );
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
+
   const rows = filtered.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
@@ -92,11 +88,10 @@ const ServicesPage = () => {
 
   return (
     <div className="min-h-full">
-      <div className="">
+      <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-6">
           <div>
-
             <p className="my-4 max-w-xl text-xs leading-5 text-[#887b6e]">
               The sessions and packages shown on your website.
             </p>
@@ -145,6 +140,7 @@ const ServicesPage = () => {
                   >
                     {stat.label}
                   </p>
+
                   <p className="mt-4 font-serif text-[33px] font-light leading-none">
                     {stat.value}
                   </p>
@@ -181,7 +177,7 @@ const ServicesPage = () => {
               </div>
 
               <DataTable
-                columns={columns as any}
+                columns={ServiceColumns}
                 data={rows}
                 onRowClick={handleEdit}
                 page={currentPage}

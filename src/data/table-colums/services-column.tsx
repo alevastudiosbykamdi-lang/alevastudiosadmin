@@ -1,3 +1,4 @@
+
 import type { ColumnDef } from "@tanstack/react-table";
 import ImagePreview from "@/components/shared/ImagePreview";
 import { truncateText } from "@/lib/utils/truncateText";
@@ -13,8 +14,7 @@ const formatPrice = (value: number) =>
 
 const empty = <span className="text-[#b3a697]">—</span>;
 
-export const getServiceColumns = (
-): ColumnDef<StudioService>[] => [
+export const ServiceColumns: ColumnDef<StudioService>[] = [
   {
     accessorKey: "coverImageUrl",
     header: "Cover",
@@ -93,7 +93,7 @@ export const getServiceColumns = (
     header: "",
     cell: ({ row }) => (
       <div onClick={(e) => e.stopPropagation()}>
-        <ServiceActions service={row.original}  />
+        <ServiceActions service={row.original} />
       </div>
     ),
   },

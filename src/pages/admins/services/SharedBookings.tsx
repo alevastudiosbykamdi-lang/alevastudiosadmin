@@ -21,9 +21,6 @@ import {
   type SharedServicePaymentStatus,
 } from "@/api/requests/shared-bookings";
 
-// ------------------------------------------------------------
-// Static content
-// ------------------------------------------------------------
 
 const titles: Record<SharedServiceType, string> = {
   makeup: "Makeup bookings",
@@ -78,9 +75,7 @@ const statusOptions: SharedServiceBookingStatus[] = [
   "cancelled",
 ];
 
-// ------------------------------------------------------------
-// Formatters
-// ------------------------------------------------------------
+// Formaters
 
 const formatMoney = (value: number | null | undefined) =>
   `₦${Number(value ?? 0).toLocaleString("en-NG")}`;
@@ -88,7 +83,6 @@ const formatMoney = (value: number | null | undefined) =>
 const formatDate = (value?: string | null) => {
   if (!value) return "-";
 
-  // Already formatted by the API, e.g. "Wed Dec 30".
   if (/^[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}$/.test(value)) return value;
 
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -159,9 +153,6 @@ const getPaymentSummary = (booking: AdminSharedServiceBooking) => {
   return latest?.paymentStatus ?? null;
 };
 
-// ------------------------------------------------------------
-// Small pieces
-// ------------------------------------------------------------
 
 const Pill = ({
   label,
@@ -199,9 +190,7 @@ const Row = ({ label, value }: { label: string; value: ReactNode }) => (
   </div>
 );
 
-// ------------------------------------------------------------
 // Payment review (approve / reject a bank transfer)
-// ------------------------------------------------------------
 
 const PaymentReview = ({
   type,
@@ -345,10 +334,6 @@ const PaymentReview = ({
     </div>
   );
 };
-
-// ------------------------------------------------------------
-// Details dialog
-// ------------------------------------------------------------
 
 const BookingDetailsDialog = ({
   type,
@@ -544,9 +529,7 @@ const BookingDetailsDialog = ({
   );
 };
 
-// ------------------------------------------------------------
 // Main reusable component
-// ------------------------------------------------------------
 
 export function AdminSharedServiceBookings({
   type,

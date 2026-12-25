@@ -23,78 +23,71 @@ const BookingActions = ({
   );
 };
 
-export const getStudioBookingColumns =
-  (): ColumnDef<StudioAdminBooking>[] => [
-    {
-      accessorKey: "customer.fullName",
-      header: "Customer",
-      cell: ({ row }) => (
-        <div>
-          <p className="text-xs font-sans font-medium text-[#2c2825]">
-            {row.original.bookingReference}
-          </p>
-          <p className="mt-1 text-[10px] text-[#887a6d]">
-            {row.original.customer.email}
-          </p>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "service.createdAt",
-      header: "Order Date",
-      cell: ({ row }) => (
-        <span className="text-xs text-[#51483f]">
-          {formatDate(row.original.createdAt) || "—"}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "schedule.startTime",
-      header: "Time",
-      cell: ({ row }) => (
-        <span className="text-xs text-[#51483f]">
-          {row.original.schedule?.startTime || "—"}
-          <br />
-          {row.original.schedule?.date || "—"}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "total",
-      header: "Amount",
-      cell: ({ row }) => (
-        <span className="text-xs font-medium text-[#2c2825]">
-          ₦{(row.original.total ?? 0).toLocaleString("en-NG")}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: "Booking Status",
-      cell: ({ row }) => (
-        <StatusPill status={row.original.status} />
-      ),
-    },
-    {
-      accessorKey: "payment.paymentStatus",
-      header: "Payment",
-      cell: ({ row }) => {
-        const payment = row.original.payment;
+export const StudioBookingColumns: ColumnDef<StudioAdminBooking>[] = [
+  {
+    accessorKey: "customer.fullName",
+    header: "Customer",
+    cell: ({ row }) => (
+      <div>
+        <p className="text-xs font-sans font-medium text-[#2c2825]">
+          {row.original.bookingReference}
+        </p>
+        <p className="mt-1 text-[10px] text-[#887a6d]">
+          {row.original.customer.email}
+        </p>
+      </div>
+    ),
+  },
+  {
+    accessorKey: "service.createdAt",
+    header: "Order Date",
+    cell: ({ row }) => (
+      <span className="text-xs text-[#51483f]">
+        {formatDate(row.original.createdAt) || "—"}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "schedule.startTime",
+    header: "Time",
+    cell: ({ row }) => (
+      <span className="text-xs text-[#51483f]">
+        {row.original.schedule?.startTime || "—"}
+        <br />
+        {row.original.schedule?.date || "—"}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "total",
+    header: "Amount",
+    cell: ({ row }) => (
+      <span className="text-xs font-medium text-[#2c2825]">
+        ₦{(row.original.total ?? 0).toLocaleString("en-NG")}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "status",
+    header: "Booking Status",
+    cell: ({ row }) => <StatusPill status={row.original.status} />,
+  },
+  {
+    accessorKey: "payment.paymentStatus",
+    header: "Payment",
+    cell: ({ row }) => {
+      const payment = row.original.payment;
 
-        return payment ? (
-          <StatusPill status={payment.paymentStatus} />
-        ) : (
-          <span className="text-xs text-[#887a6d]">
-            No payment
-          </span>
-        );
-      },
+      return payment ? (
+        <StatusPill status={payment.paymentStatus} />
+      ) : (
+        <span className="text-xs text-[#887a6d]">No payment</span>
+      );
     },
-    {
-      id: "actions",
-      header: "",
-      cell: ({ row }) => (
-        <BookingActions booking={row.original} />
-      ),
-    },
-  ];
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => <BookingActions booking={row.original} />,
+  },
+];

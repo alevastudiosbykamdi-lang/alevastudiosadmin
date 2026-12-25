@@ -633,7 +633,7 @@ const BookingDetailsPage = () => {
         <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#eee7df] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#9b654b]">
-              Studio booking
+              Studio bookingzz
             </p>
 
             <h1 className="mt-2 text-2xl font-semibold text-[#29251f]">

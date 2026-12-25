@@ -31,9 +31,9 @@ import ComingSoonPage from "./components/shared/ComingSoon";
 import ServiceDetailPage from "./pages/admins/website/home/Services/service-detail/Index";
 import StudioBookingDetailPage from "./pages/admins/website/bookings/booking-details/Index";
 import ServiceMakeupPage from "./pages/admins/services/makeup/Index";
-import MakeupDetailsPage from "./pages/admins/services/makeup/MakeupDetails";
-import AdminSharedServiceBookings from "./pages/admins/services/SharedBookings";
 import SettingsPage from "./pages/admins/settings/Index";
+import MakeupDetailsPage from "./pages/admins/services/makeup/MakeupDetails";
+import { AdminSharedServiceBookings } from "./pages/admins/services/SharedBookings";
 function App() {
   return (
     <Routes>

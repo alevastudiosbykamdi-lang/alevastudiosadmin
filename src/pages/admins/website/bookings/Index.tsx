@@ -1,72 +1,61 @@
 
-import { useMemo, useState } from "react";
-import {
-  useAdminStudioBookings,
-  // type StudioAdminBooking,
-} from "@/api/requests/bookings";
+import { useState } from "react";
+import { useAdminStudioBookings } from "@/api/requests/bookings";
 import { DataTable } from "@/components/shared/table/DataTable";
-import { getStudioBookingColumns } from "@/data/table-colums/booking-column";
+import { StudioBookingColumns } from "@/data/table-colums/booking-column";
 
 const PAGE_SIZE = 8;
 
-export default function StudioBookingsPage() {
+const StudioBookingsPage = () => {
   const { data: bookings = [], isLoading, isError } = useAdminStudioBookings();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
-  // const [selectedBooking, setSelectedBooking] =
-  //   useState<StudioAdminBooking | null>(null);
 
-const columns = useMemo(() => getStudioBookingColumns(), []);
-
-  const filteredBookings = useMemo(() => {
-    return [...bookings]
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime(),
-      )
-      .filter((booking) =>
-        booking.bookingReference
-          ?.toLowerCase()
-          .includes(search.trim().toLowerCase()),
-      );
-  }, [bookings, search]);
+  const filteredBookings = [...bookings]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+    .filter((booking) =>
+      booking.bookingReference
+        ?.toLowerCase()
+        .includes(search.trim().toLowerCase())
+    );
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredBookings.length / PAGE_SIZE),
+    Math.ceil(filteredBookings.length / PAGE_SIZE)
   );
 
-  const rows = useMemo(() => {
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    return filteredBookings.slice(startIndex, startIndex + PAGE_SIZE);
-  }, [filteredBookings, currentPage]);
+  const currentPageNumber = Math.min(currentPage, totalPages);
 
-  const stats = useMemo(
-    () => [
-      {
-        label: "Total bookings",
-        value: bookings.length,
-      },
-      {
-        label: "Pending review",
-        value: bookings.filter((booking) => booking.status === "pending_review")
-          .length,
-      },
-      {
-        label: "In progress",
-        value: bookings.filter((booking) => booking.status === "in_progress")
-          .length,
-      },
-      {
-        label: "Completed",
-        value: bookings.filter((booking) => booking.status === "completed")
-          .length,
-      },
-    ],
-    [bookings],
+  const rows = filteredBookings.slice(
+    (currentPageNumber - 1) * PAGE_SIZE,
+    currentPageNumber * PAGE_SIZE
   );
+
+  const stats = [
+    {
+      label: "Total bookings",
+      value: bookings.length,
+    },
+    {
+      label: "Pending review",
+      value: bookings.filter((booking) => booking.status === "pending_review")
+        .length,
+    },
+    {
+      label: "In progress",
+      value: bookings.filter((booking) => booking.status === "in_progress")
+        .length,
+    },
+    {
+      label: "Completed",
+      value: bookings.filter((booking) => booking.status === "completed")
+        .length,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -136,20 +125,16 @@ const columns = useMemo(() => getStudioBookingColumns(), []);
           </div>
         ) : (
           <DataTable
-            columns={columns as any}
+            columns={StudioBookingColumns}
             data={rows}
-            page={currentPage}
+            page={currentPageNumber}
             pageCount={totalPages}
             onPageChange={setCurrentPage}
           />
         )}
       </div>
-
-      {/* <BookingDrawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        booking={selectedBooking}
-      /> */}
     </div>
   );
-}
+};
+
+export default StudioBookingsPage;

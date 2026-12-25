@@ -1,10 +1,13 @@
-
 import type { ReactNode } from "react";
 import {
-  Percent,
-  Receipt,
   ShieldCheck,
   Users,
+  Settings2,
+  CreditCard,
+  Camera,
+  Gift,
+  Clock,
+  Bell,
   type LucideIcon,
 } from "lucide-react";
 
@@ -16,12 +19,22 @@ import {
 } from "@/components/ui/tabs";
 
 import AssignUsers from "./AssignUsers";
+import GeneralSettings from "./General";
+import NotificationSettings from "./NotificationSettings";
+import PaymentSettings from "./PaymentSettings";
+import PhotographySettings from "./PhotographySettings";
+import ReferralSettings from "./ReferralSettings";
+import StudioAvailabilitySettings from "./StudioAvailablitySettings";
 
 type SettingsTab =
   | "assign-users"
   | "role-permissions"
-  | "payment-percentages"
-  | "pricing-charges";
+  | "general-settings"
+  | "payment-settings"
+  | "photography-settings"
+  | "referral-settings"
+  // | "studio-availability"
+  | "notifications";
 
 interface SettingsTabConfig {
   id: SettingsTab;
@@ -57,16 +70,40 @@ const settingsGroups: SettingsGroup[] = [
     label: "Business Configuration",
     tabs: [
       {
-        id: "payment-percentages",
-        label: "Payment Percentages",
-        description: "Configure booking deposits and payment percentages.",
-        icon: Percent,
+        id: "general-settings",
+        label: "General Settings",
+        description: "Manage business contact details and website information.",
+        icon: Settings2,
       },
       {
-        id: "pricing-charges",
-        label: "Pricing & Charges",
-        description: "Manage pricing rules and additional charges.",
-        icon: Receipt,
+        id: "payment-settings",
+        label: "Payment Settings",
+        description: "Manage bank-transfer details and payment instructions.",
+        icon: CreditCard,
+      },
+      {
+        id: "photography-settings",
+        label: "Photography Settings",
+        description: "Configure photography deposits and additional-photo rates.",
+        icon: Camera,
+      },
+      {
+        id: "referral-settings",
+        label: "Referral & Rewards",
+        description: "Configure referral attribution and customer rewards.",
+        icon: Gift,
+      },
+      // {
+      //   id: "studio-availability",
+      //   label: "Studio Availability",
+      //   description: "Manage Studio operating hours and hourly capacity.",
+      //   icon: Clock,
+      // },
+      {
+        id: "notifications",
+        label: "Notifications",
+        description: "Manage customer and admin notification preferences.",
+        icon: Bell,
       },
     ],
   },
@@ -105,7 +142,6 @@ const ComingSoon = ({ children }: { children: ReactNode }) => (
 const SettingsPage = () => {
   return (
     <div className="space-y-7">
-      {/* Page heading */}
       <div>
         <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-[#9c7c59]">
           Workspace
@@ -122,8 +158,7 @@ const SettingsPage = () => {
 
       <Tabs defaultValue="assign-users" className="w-full">
         <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-          {/* Sidebar navigation */}
-          <aside className="h-fit   p-2">
+          <aside className="h-fit p-2">
             <TabsList className="flex h-auto w-full flex-col items-stretch justify-start gap-5 bg-transparent p-0">
               {settingsGroups.map((group) => (
                 <div key={group.label} className="w-full">
@@ -158,44 +193,71 @@ const SettingsPage = () => {
             </TabsList>
           </aside>
 
-          {/* Main content panel */}
           <main className="min-h-[500px] border border-[#d9cebf] bg-white/40 p-5 md:p-8">
             <TabsContent value="assign-users" className="mt-0">
               <PanelHeader
-                title={allTabs[0].label}
-                description={allTabs[0].description}
+                title="Assign Users"
+                description="Manage team members and assign their access roles."
               />
               <AssignUsers />
             </TabsContent>
 
             <TabsContent value="role-permissions" className="mt-0">
               <PanelHeader
-                title={allTabs[1].label}
-                description={allTabs[1].description}
+                title="Role Permissions"
+                description="Control what each role can access and manage."
               />
               <ComingSoon>
                 Role permissions will be available here soon.
               </ComingSoon>
             </TabsContent>
 
-            <TabsContent value="payment-percentages" className="mt-0">
+            <TabsContent value="general-settings" className="mt-0">
               <PanelHeader
-                title={allTabs[2].label}
-                description={allTabs[2].description}
+                title="General Settings"
+                description="Manage business contact details and website information."
               />
-              <ComingSoon>
-                Payment percentages will be available here soon.
-              </ComingSoon>
+              <GeneralSettings />
             </TabsContent>
 
-            <TabsContent value="pricing-charges" className="mt-0">
+            <TabsContent value="payment-settings" className="mt-0">
               <PanelHeader
-                title={allTabs[3].label}
-                description={allTabs[3].description}
+                title="Payment Settings"
+                description="Manage bank-transfer details and payment instructions."
               />
-              <ComingSoon>
-                Pricing and charges will be available here soon.
-              </ComingSoon>
+              <PaymentSettings />
+            </TabsContent>
+
+            <TabsContent value="photography-settings" className="mt-0">
+              <PanelHeader
+                title="Photography Settings"
+                description="Configure photography deposits and additional-photo rates."
+              />
+              <PhotographySettings />
+            </TabsContent>
+
+            <TabsContent value="referral-settings" className="mt-0">
+              <PanelHeader
+                title="Referral & Rewards"
+                description="Configure referral attribution and customer rewards."
+              />
+              <ReferralSettings />
+            </TabsContent>
+{/* 
+            <TabsContent value="studio-availability" className="mt-0">
+              <PanelHeader
+                title="Studio Availability"
+                description="Manage Studio operating hours and hourly capacity."
+              />
+              <StudioAvailabilitySettings />
+            </TabsContent> */}
+
+            <TabsContent value="notifications" className="mt-0">
+              <PanelHeader
+                title="Notifications"
+                description="Manage customer and admin notification preferences."
+              />
+              <NotificationSettings />
             </TabsContent>
           </main>
         </div>

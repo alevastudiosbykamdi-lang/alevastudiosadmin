@@ -13,9 +13,7 @@ const formatPrice = (value: number) =>
 
 const empty = <span className="text-[#b3a697]">—</span>;
 
-export const getMakeupColumns = (
-  // onEdit: (makeup: Makeup) => void
-): ColumnDef<Makeup>[] => [
+export const MakeupColumns: ColumnDef<Makeup>[] = [
   {
     accessorKey: "images",
     header: "Image",
