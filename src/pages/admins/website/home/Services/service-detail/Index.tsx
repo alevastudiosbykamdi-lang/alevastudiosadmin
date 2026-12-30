@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -67,6 +66,21 @@ interface SelectedServiceMood {
 }
 
 type AddonScope = "service" | "option" | "package";
+
+interface AddonImage {
+  url: string;
+  publicId: string;
+}
+
+// One slot per uploader. The key is only used on the page, never sent to the API.
+type AddonImageSlot = AddonImage & { key: string };
+
+const createImageSlot = (image?: AddonImage): AddonImageSlot => ({
+  ...image,
+  key: crypto.randomUUID(),
+  url: image?.url ?? "",
+  publicId: image?.publicId ?? "",
+});
 
 const labelClass =
   "mb-2 block text-[10px] font-semibold uppercase tracking-[0.13em] text-[#887a6d]";
@@ -224,6 +238,11 @@ const StudioServiceEditorPage = () => {
   const [addonPackageId, setAddonPackageId] = useState("");
   const [addonSortOrder, setAddonSortOrder] = useState("0");
   const [addonActive, setAddonActive] = useState(true);
+  const [addonImages, setAddonImages] = useState<AddonImageSlot[]>(() => [
+    createImageSlot(),
+  ]);
+  const [uploadingKeys, setUploadingKeys] = useState<string[]>([]);
+  const addonImagesUploading = uploadingKeys.length > 0;
 
   // Populate service
   useEffect(() => {
@@ -650,6 +669,8 @@ const StudioServiceEditorPage = () => {
     setAddonPackageId("");
     setAddonSortOrder("0");
     setAddonActive(true);
+    setAddonImages([createImageSlot()]);
+    setUploadingKeys([]);
   };
 
   const openAddonForm = (addon?: StudioPricingAddon) => {
@@ -660,6 +681,13 @@ const StudioServiceEditorPage = () => {
       setAddonPrice(String(addon.price));
       setAddonSortOrder(String(addon.sortOrder));
       setAddonActive(addon.isActive);
+      const savedImages =
+        (addon as StudioPricingAddon & { images?: AddonImage[] }).images ?? [];
+      setAddonImages(
+        savedImages.length
+          ? savedImages.map(createImageSlot)
+          : [createImageSlot()]
+      );
 
       if (addon.packageId) {
         setAddonScope("package");
@@ -684,9 +712,35 @@ const StudioServiceEditorPage = () => {
       setAddonPackageId("");
       setAddonSortOrder(String(pricingAddons.length));
       setAddonActive(true);
+      setAddonImages([createImageSlot()]);
     }
 
+    setUploadingKeys([]);
     setAddonDialogOpen(true);
+  };
+
+  // Add-on image handlers
+  const updateImageSlot = (key: string, changes: Partial<AddonImage>) => {
+    setAddonImages((current) =>
+      current.map((slot) =>
+        slot.key === key ? { ...slot, ...changes } : slot
+      )
+    );
+  };
+
+  const setSlotUploading = (key: string, isUploading: boolean) => {
+    setUploadingKeys((current) => {
+      if (current.includes(key) === isUploading) return current;
+
+      return isUploading
+        ? [...current, key]
+        : current.filter((item) => item !== key);
+    });
+  };
+
+  const removeImageSlot = (key: string) => {
+    setAddonImages((current) => current.filter((slot) => slot.key !== key));
+    setSlotUploading(key, false);
   };
 
   const handleSaveAddon = async () => {
@@ -712,7 +766,7 @@ const StudioServiceEditorPage = () => {
       return;
     }
 
-    const payload: CreateStudioPricingAddonInput = {
+    const payload: CreateStudioPricingAddonInput & { images: AddonImage[] } = {
       name: addonName.trim(),
       description: addonDescription.trim() || null,
       price,
@@ -720,6 +774,9 @@ const StudioServiceEditorPage = () => {
       packageId: addonScope === "package" ? addonPackageId : null,
       isActive: addonActive,
       sortOrder: Number(addonSortOrder || 0),
+      images: addonImages
+        .filter((slot) => slot.url)
+        .map(({ key: _key, ...image }) => image),
     };
 
     try {
@@ -1709,6 +1766,65 @@ const StudioServiceEditorPage = () => {
               />
             </Field>
 
+            <div className="space-y-3">
+              <div>
+                <label className={labelClass}>Add-on images</label>
+                <p className="text-[11px] text-[#887a6d]">
+                  Upload multiple images to show examples or details for this add-on.
+                </p>
+              </div>
+
+              {addonImages.map((slot, index) => (
+                <div
+                  key={slot.key}
+                  className="border border-dashed border-[#d5c8b7] bg-white/40 p-3"
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[11px] text-[#887a6d]">
+                      Image {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeImageSlot(slot.key)}
+                      disabled={uploadingKeys.includes(slot.key)}
+                      aria-label={`Remove image ${index + 1}`}
+                      className="text-[#a34d3b] disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+
+                  <ImageUploader
+                    value={slot.url || null}
+                    onChange={(url) =>
+                      updateImageSlot(slot.key, { url: url ?? "" })
+                    }
+                    onPublicIdChange={(publicId) =>
+                      updateImageSlot(slot.key, { publicId: publicId ?? "" })
+                    }
+                    onUploadingChange={(isUploading) =>
+                      setSlotUploading(slot.key, isUploading)
+                    }
+                    disabled={
+                      createAddonMutation.isPending ||
+                      updateAddonMutation.isPending
+                    }
+                  />
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setAddonImages((current) => [...current, createImageSlot()])
+                }
+                className={secondaryButton}
+              >
+                <Plus size={13} />
+                Add another image
+              </button>
+            </div>
+
             {/* <Field label="Applies to">
               <select
                 value={addonScope}
@@ -1802,16 +1918,17 @@ const StudioServiceEditorPage = () => {
               type="button"
               onClick={handleSaveAddon}
               disabled={
+                addonImagesUploading ||
                 createAddonMutation.isPending ||
                 updateAddonMutation.isPending
               }
               className={primaryButton}
             >
-              {(createAddonMutation.isPending ||
+              {(addonImagesUploading || createAddonMutation.isPending ||
                 updateAddonMutation.isPending) && (
                 <Loader2 size={13} className="animate-spin" />
               )}
-              Save add-on
+              {addonImagesUploading ? "Uploading images..." : "Save add-on"}
             </button>
           </DialogFooter>
         </DialogContent>

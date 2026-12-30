@@ -203,42 +203,86 @@ const navMain: { title: string; items: NavItem[] }[] = [
   {
     title: "Operations",
     items: [
-      // {
-      //   title: "User Management",
-      //   url: "/user",
-      //   iconNormal: contentIcon,
-      //   iconActive: activeIcon2,
-      // },
-      // {
-      //   title: "Cart",
-      //   url: "/cart",
-      //   iconNormal: projectIcon,
-      //   iconActive: activeIcon3,
-      // },
+  
       {
         title: "Enquiries",
         url: "/user",
         iconNormal: contentIcon,
         iconActive: activeIcon2,
       },
-      // {
-      //   title: "Payments & Income",
-      //   url: "/payments",
-      //   iconNormal: researchIcon,
-      //   iconActive: activeIcon4,
-      // },
-      // {
-      //   title: "Notifications",
-      //   url: "/notifications",
-      //   iconNormal: projectIcon,
-      //   iconActive: activeIcon3,
-      // },
-      // {
-      //   title: "Email Templates",
-      //   url: "/email",
+        
+    ],
+  },
+    {
+    title: "Book Keeping",
+    items: [
+  
+      {
+        title: "Overview",
+        url: "/overview",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+           {
+        title: "Income",
+        url: "/income",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+      {
+        title: "Expense",
+        url: "/expense",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+     {
+        title: "Transactions",
+        url: "/transactions",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+      //     {
+      //   title: "Reports",
+      //   url: "/reports",
       //   iconNormal: contentIcon,
       //   iconActive: activeIcon2,
       // },
+  {
+        title: "Vendors",
+        url: "/vendors",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+      //   {
+      //   title: "Recurring",
+      //   url: "/recurring",
+      //   iconNormal: contentIcon,
+      //   iconActive: activeIcon2,
+      // }, 
+      {
+        title: "Budgets",
+        url: "/budgets",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      }, {
+        title: "Refunds",
+        url: "/refunds",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+       {
+        title: "Activity History",
+        url: "/activity",
+        iconNormal: contentIcon,
+        iconActive: activeIcon2,
+      },
+      //   {
+      //   title: "Financial Accounts",
+      //   url: "/accounts",
+      //   iconNormal: contentIcon,
+      //   iconActive: activeIcon2,
+      // },
+ 
     ],
   },
   {

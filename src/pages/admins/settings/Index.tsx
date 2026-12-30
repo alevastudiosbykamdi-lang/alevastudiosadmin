@@ -6,7 +6,6 @@ import {
   CreditCard,
   Camera,
   Gift,
-  Clock,
   Bell,
   type LucideIcon,
 } from "lucide-react";
@@ -24,7 +23,6 @@ import NotificationSettings from "./NotificationSettings";
 import PaymentSettings from "./PaymentSettings";
 import PhotographySettings from "./PhotographySettings";
 import ReferralSettings from "./ReferralSettings";
-import StudioAvailabilitySettings from "./StudioAvailablitySettings";
 
 type SettingsTab =
   | "assign-users"
@@ -109,7 +107,7 @@ const settingsGroups: SettingsGroup[] = [
   },
 ];
 
-const allTabs = settingsGroups.flatMap((group) => group.tabs);
+// const allTabs = settingsGroups.flatMap((group) => group.tabs);
 
 const PanelHeader = ({
   title,

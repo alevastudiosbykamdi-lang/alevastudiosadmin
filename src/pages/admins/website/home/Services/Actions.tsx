@@ -32,7 +32,7 @@ const ServiceActions = ({ service }: ServiceActionsProps) => {
         className="w-44 rounded-none border-[#ddd4c5] bg-[#faf8f4] p-1 shadow-md"
       >
         <DropdownMenuItem
-          onSelect={() => navigate(`/services/${service.id}`)}
+          onSelect={() => navigate(`/create-services/${service.id}`)}
           className="cursor-pointer gap-2 rounded-none text-xs focus:bg-[#eee8de]"
         >
           <Pencil size={13} />

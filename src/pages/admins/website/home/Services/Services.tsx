@@ -4,6 +4,7 @@ import { useStudioServices, type StudioService } from "@/api/requests/services";
 import { DataTable } from "@/components/shared/table/DataTable";
 import ServiceDrawer from "./ServicesDrawer";
 import { ServiceColumns } from "@/data/table-colums/services-column";
+import { Link } from "react-router-dom";
 
 type Filter = "all" | "active" | "inactive";
 
@@ -97,9 +98,9 @@ const ServicesPage = () => {
             </p>
           </div>
 
-          <button className="brown-button" onClick={handleOpenCreate}>
+          <Link to="/create-services" className="brown-button" onClick={handleOpenCreate}>
             Add Service
-          </button>
+          </Link>
         </div>
 
         {services.length === 0 ? (

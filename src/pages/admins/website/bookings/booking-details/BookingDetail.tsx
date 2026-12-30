@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -8,6 +7,7 @@ import {
   type StudioAdminPayment,
   type StudioBookingStatus,
 } from "@/api/requests/bookings";
+import BookingRefunds from "@/components/shared/Refunds";
 
 const formatCurrency = (amount: number | null | undefined) =>
   `₦${(amount ?? 0).toLocaleString("en-NG")}`;
@@ -184,8 +184,7 @@ const PaymentCard = ({
     Number.isInteger(parsedAmount * 100);
 
   const validReason =
-    rejectionReason.trim().length >= 1 &&
-    rejectionReason.trim().length <= 500;
+    rejectionReason.trim().length >= 1 && rejectionReason.trim().length <= 500;
 
   const canReview =
     payment.method === "bank_transfer" &&
@@ -242,20 +241,11 @@ const PaymentCard = ({
           value={formatDateTime(payment.reviewedAt)}
         />
 
-        <DetailRow
-          label="Reviewed by"
-          value={payment.reviewedBy?.fullName}
-        />
+        <DetailRow label="Reviewed by" value={payment.reviewedBy?.fullName} />
 
-        <DetailRow
-          label="Created"
-          value={formatDateTime(payment.createdAt)}
-        />
+        <DetailRow label="Created" value={formatDateTime(payment.createdAt)} />
 
-        <DetailRow
-          label="Updated"
-          value={formatDateTime(payment.updatedAt)}
-        />
+        <DetailRow label="Updated" value={formatDateTime(payment.updatedAt)} />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-4">
@@ -290,9 +280,7 @@ const PaymentCard = ({
 
       {payment.paymentRejectionReason && (
         <div className="mt-4 rounded-lg bg-red-50 p-3">
-          <p className="text-xs font-semibold text-red-700">
-            Rejection reason
-          </p>
+          <p className="text-xs font-semibold text-red-700">Rejection reason</p>
           <p className="mt-1 text-xs leading-5 text-red-600">
             {payment.paymentRejectionReason}
           </p>
@@ -301,8 +289,8 @@ const PaymentCard = ({
 
       {payment.method === "paystack" && (
         <p className="mt-4 rounded-lg bg-[#f7f0e8] p-3 text-xs leading-5 text-[#72513e]">
-          Paystack payments are verified automatically. Manual payment review
-          is not available for this payment method.
+          Paystack payments are verified automatically. Manual payment review is
+          not available for this payment method.
         </p>
       )}
 
@@ -343,8 +331,8 @@ const PaymentCard = ({
                   </h4>
 
                   <p className="mt-1 text-xs leading-5 text-[#887a6d]">
-                    Enter the actual amount that reached the bank account.
-                    This amount will be used to update the customer's payment
+                    Enter the actual amount that reached the bank account. This
+                    amount will be used to update the customer's payment
                     balance.
                   </p>
 
@@ -358,9 +346,7 @@ const PaymentCard = ({
                       min="0.01"
                       step="0.01"
                       value={actualAmount}
-                      onChange={(event) =>
-                        onAmountChange(event.target.value)
-                      }
+                      onChange={(event) => onAmountChange(event.target.value)}
                       placeholder="Enter amount received"
                       disabled={isReviewing}
                       className="w-full rounded-lg border border-[#e8ded3] bg-white px-3 py-3 text-sm text-[#29251f] outline-none focus:border-[#9b654b] disabled:opacity-60"
@@ -409,9 +395,7 @@ const PaymentCard = ({
 
                     <textarea
                       value={rejectionReason}
-                      onChange={(event) =>
-                        onReasonChange(event.target.value)
-                      }
+                      onChange={(event) => onReasonChange(event.target.value)}
                       rows={3}
                       maxLength={500}
                       placeholder="Explain why this payment is being rejected..."
@@ -466,8 +450,7 @@ const BookingDetailsPage = () => {
   const updateStatus = useUpdateAdminStudioBookingStatus();
   const reviewPayment = useReviewAdminStudioPayment();
 
-  const [status, setStatus] =
-    useState<StudioBookingStatus>("pending_review");
+  const [status, setStatus] = useState<StudioBookingStatus>("pending_review");
 
   const [reviewingPaymentId, setReviewingPaymentId] = useState<string | null>(
     null,
@@ -633,7 +616,7 @@ const BookingDetailsPage = () => {
         <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#eee7df] bg-white p-5 sm:flex-row sm:items-center sm:p-7">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#9b654b]">
-              Studio bookingzz
+              Studio booking
             </p>
 
             <h1 className="mt-2 text-2xl font-semibold text-[#29251f]">
@@ -795,8 +778,6 @@ const BookingDetailsPage = () => {
                               {formatCurrency(item.subtotal)}
                             </p>
                           </div>
-
-                      
                         </div>
                       </div>
 
@@ -968,6 +949,13 @@ const BookingDetailsPage = () => {
               title="Payment history"
               description="All payment attempts and submitted receipts for this booking."
             >
+              <BookingRefunds bookingId={booking.id} />
+            </Section>
+
+            <Section
+              title="Payment history"
+              description="All payment attempts and submitted receipts for this booking."
+            >
               {payments.length ? (
                 <div className="space-y-4">
                   {payments.map((payment) => (
@@ -1055,9 +1043,7 @@ const BookingDetailsPage = () => {
                 </div>
 
                 <div className="mt-4 rounded-xl bg-[#f7f0e8] p-4">
-                  <p className="text-xs text-[#887a6d]">
-                    Total outstanding
-                  </p>
+                  <p className="text-xs text-[#887a6d]">Total outstanding</p>
                   <p className="mt-1 text-2xl font-semibold text-[#9b654b]">
                     {formatCurrency(financial.totalOutstanding)}
                   </p>
@@ -1097,9 +1083,7 @@ const BookingDetailsPage = () => {
               <button
                 type="button"
                 onClick={handleStatusUpdate}
-                disabled={
-                  status === booking.status || updateStatus.isPending
-                }
+                disabled={status === booking.status || updateStatus.isPending}
                 className="mt-3 w-full rounded-lg bg-[#72513e] px-4 py-3 text-xs font-medium text-white transition hover:bg-[#5d4031] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {updateStatus.isPending ? "Saving..." : "Update status"}
@@ -1119,9 +1103,7 @@ const BookingDetailsPage = () => {
                 <DetailRow
                   label="Booking ID"
                   value={
-                    <span className="break-all text-[10px]">
-                      {booking.id}
-                    </span>
+                    <span className="break-all text-[10px]">{booking.id}</span>
                   }
                 />
                 <DetailRow

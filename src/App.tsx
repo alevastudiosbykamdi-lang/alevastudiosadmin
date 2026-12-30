@@ -34,6 +34,17 @@ import ServiceMakeupPage from "./pages/admins/services/makeup/Index";
 import SettingsPage from "./pages/admins/settings/Index";
 import MakeupDetailsPage from "./pages/admins/services/makeup/MakeupDetails";
 import { AdminSharedServiceBookings } from "./pages/admins/services/SharedBookings";
+import OverviewPage from "./pages/admins/book-keeping/overview/Index";
+import IncomePage from "./pages/admins/book-keeping/Income/Index";
+import ExpensePage from "./pages/admins/book-keeping/expense/Index";
+import TransactionsPage from "./pages/admins/book-keeping/transactions/Index";
+import Reports from "./pages/admins/book-keeping/Reports/Index";
+import Vendors from "./pages/admins/book-keeping/vendors/Index";
+import RecurringBills from "./pages/admins/book-keeping/recurring-bills/Index";
+import FinancialAccounts from "./pages/admins/book-keeping/accounts/Index";
+import Budgets from "./pages/admins/book-keeping/budgets/Index";
+import Refunds from "./pages/admins/book-keeping/refunds/Index";
+import ActivityHistory from "./pages/admins/book-keeping/history/Index";
 function App() {
   return (
     <Routes>
@@ -48,12 +59,23 @@ function App() {
           <Route path="/hero" element={<HeroPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/services" element={<ServicesPage />} />
-          <Route path="/makeup-booking" element={<AdminSharedServiceBookings type={"makeup"}/>} />
-          <Route path="/rental-booking" element={<AdminSharedServiceBookings type={"rentals"}/>} />
-          <Route path="/video-booking" element={<AdminSharedServiceBookings type={"videography"}/>} />
-          <Route path="/services/:id" element={<ServiceDetailPage />} />
+          <Route
+            path="/makeup-booking"
+            element={<AdminSharedServiceBookings type={"makeup"} />}
+          />
+          <Route
+            path="/rental-booking"
+            element={<AdminSharedServiceBookings type={"rentals"} />}
+          />
+          <Route
+            path="/video-booking"
+            element={<AdminSharedServiceBookings type={"videography"} />}
+          />
+          <Route path="/create-services/:id" element={<ServiceDetailPage />} />
+          <Route path="/create-services" element={<ServiceDetailPage />} />
 
           <Route path="/gallery" element={<GalleryPage />} />
+          {/* <Route path="/book-keeping" element={<BookkeepingPage />} /> */}
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/user" element={<ContactPage />} />
           <Route path="/settings" element={<ComingSoonPage />} />
@@ -61,14 +83,11 @@ function App() {
           <Route path="/testimonials" element={<ComingSoonPage />} />
           <Route path="/staff" element={<ComingSoonPage />} />
           <Route path="/service/:type" element={<ServiceMakeupPage />} />
-        <Route
-  path="/service/:type/create"
-  element={<MakeupDetailsPage />}
-/>
-<Route
-  path="/service/:type/create/:id"
-  element={<MakeupDetailsPage />}
-/>
+          <Route path="/service/:type/create" element={<MakeupDetailsPage />} />
+          <Route
+            path="/service/:type/create/:id"
+            element={<MakeupDetailsPage />}
+          />
           <Route path="/makeup-booking" element={<ComingSoonPage />} />
           <Route
             path="/bookings/:bookingId"
@@ -98,6 +117,20 @@ function App() {
             path="/content-management/edit-content/blog/:id"
             element={<EditBlog />}
           />
+
+
+          <Route path="/overview" element={<OverviewPage />} />
+          <Route path="/income" element={<IncomePage />} />
+          <Route path="/expense" element={<ExpensePage />} />
+          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/vendors" element={<Vendors />} />
+          <Route path="/recurring" element={<RecurringBills />} />
+          <Route path="/accounts" element={<FinancialAccounts />} />
+          <Route path="/budgets" element={<Budgets />} />
+          <Route path="/refunds" element={<Refunds />} />
+          <Route path="/activity" element={<ActivityHistory />} />
+
         </Route>
       </Route>
     </Routes>

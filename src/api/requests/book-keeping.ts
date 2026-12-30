@@ -1,4 +1,3 @@
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { apiGet, apiPatch, apiPost } from "../clients";
@@ -7,16 +6,15 @@ import { apiGet, apiPatch, apiPost } from "../clients";
 // Shared Types
 // ------------------------------------------
 
-export type MoneyValue = number | string;
+export type BookkeepingNumeric = number | string;
 
-export interface Paginated<T> {
-  items: T[];
-  total?: number;
-  limit?: number;
-  offset?: number;
-}
+export type RecordPaymentMethod =
+  | "cash"
+  | "bank_transfer"
+  | "paystack"
+  | "card"
+  | "other";
 
-export type RecordPaymentMethod = "cash" | "bank_transfer" | "paystack";
 export type BalanceStatus = "unpaid" | "partially_paid" | "paid";
 
 export type IncomeServiceCategory =
@@ -24,11 +22,32 @@ export type IncomeServiceCategory =
   | "makeup"
   | "videography"
   | "rentals"
+  | "other_income";
+
+export type ExpenseServiceCategory =
+  | "photography"
+  | "makeup"
+  | "videography"
+  | "rentals"
   | "other";
 
-export interface DateRange {
+export type DateRange = {
+  from?: string;
+  to?: string;
+};
+
+export interface BookkeepingOverviewRange {
   from: string;
   to: string;
+  bookkeepingStartDate: string;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+  range?: BookkeepingOverviewRange;
 }
 
 // ------------------------------------------
@@ -66,27 +85,79 @@ const apiPostWithIdempotency = async <T>(
   return result as T;
 };
 
+const queryString = (values: Record<string, string | number | undefined>) => {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+
+  const result = params.toString();
+  return result ? `?${result}` : "";
+};
+
 // ------------------------------------------
 // Overview
 // ------------------------------------------
 
-export interface OverviewData {
-  totalIncome: MoneyValue;
-  totalExpenses: MoneyValue;
-  totalRefunds: MoneyValue;
-  paystackFees: MoneyValue;
-  netProfit: MoneyValue;
-  outstandingBookings: MoneyValue;
-  [key: string]: unknown;
+export interface MonthlyOverview {
+  month: string;
+  income: number;
+  expenses: number;
+  refunds: number;
+  paystackFees: number;
+  profit: number;
 }
 
-export const getBookkeepingOverview = () =>
-  apiGet<OverviewData>(`${BOOKKEEPING_BASE}/overview`);
+export interface IncomeByService {
+  label: string;
+  amount: string;
+}
 
-export const useBookkeepingOverview = () =>
+export interface ExpensesByCategory {
+  label: string;
+  amount: string;
+}
+
+export interface PaymentMethodBreakdown {
+  paymentMethod: string;
+  amount: string;
+}
+
+export interface RefundBreakdown {
+  status: "pending" | "approved" | "rejected" | "paid";
+  amount: string | null;
+}
+
+export interface OverviewCharts {
+  monthly: MonthlyOverview[];
+  incomeByService: IncomeByService[];
+  expensesByCategory: ExpensesByCategory[];
+  paymentMethods: PaymentMethodBreakdown[];
+  refunds: RefundBreakdown[];
+}
+
+export interface OverviewData {
+  range: BookkeepingOverviewRange;
+  totalReceived: number;
+  totalExpensesPaid: number;
+  refundsPaid: number;
+  paystackFees: number;
+  netProfit: number;
+  outstandingBookingBalances: number;
+  paymentsAwaitingConfirmation: number;
+  charts: OverviewCharts;
+}
+
+export const getBookkeepingOverview = (range: DateRange = {}) =>
+  apiGet<OverviewData>(
+    `${BOOKKEEPING_BASE}/overview${queryString(range)}`,
+  );
+
+export const useBookkeepingOverview = (range: DateRange = {}) =>
   useQuery({
-    queryKey: ["bookkeeping", "overview"],
-    queryFn: getBookkeepingOverview,
+    queryKey: [...bookkeepingKeys.overview(), range.from, range.to],
+    queryFn: () => getBookkeepingOverview(range),
   });
 
 // ------------------------------------------
@@ -94,95 +165,149 @@ export const useBookkeepingOverview = () =>
 // ------------------------------------------
 
 export interface IncomeTransaction {
-  id: string;
-  amount: MoneyValue;
-  paymentMethod: string;
-  paymentDate: string;
-  description?: string | null;
-  customerName?: string | null;
-  serviceCategory?: string | null;
-  source?: string | null;
-  reference?: string | null;
-  financialAccountId?: string | null;
-  financialAccountName?: string | null;
-  [key: string]: unknown;
+  transactionId: string;
+  transactionDate: string;
+  transactionType: string;
+  direction: string;
+  amount: string;
+  paymentMethod: string | null;
+  financialAccountId: string | null;
+  sourceType: string;
+  sourceId: string | null;
+  bookingType: string | null;
+  bookingId: string | null;
+  description: string;
+  fromAccountId: string | null;
+  toAccountId: string | null;
 }
 
 export interface IncomeListData extends Paginated<IncomeTransaction> {}
 
 export interface BookingIncomeRecord {
-  id: string;
+  bookingType: string;
   bookingId: string;
-  bookingReference?: string | null;
-  customerName?: string | null;
-  serviceCategory?: string | null;
-  bookingTotal: MoneyValue;
-  contributionReceived: MoneyValue;
-  cashReceived: MoneyValue;
-  outstandingBalance: MoneyValue;
-  [key: string]: unknown;
+  customerName?:string;
+  booking_type?:string;
+  serviceCategory?:string;
+  bookingReference: string;
+  bookingTotal: number;
+  contributionReceived: number;
+  cashReceived: number;
+  lastPaymentInRange: string | null;
+  outstandingBalance: number;
 }
 
-export interface BookingIncomeListData {
-  items: BookingIncomeRecord[];
-  limit?: number;
-  offset?: number;
-}
+export interface BookingIncomeListData
+  extends Paginated<BookingIncomeRecord> {}
 
 export interface ManualIncomePayment {
   id: string;
-  amount: MoneyValue;
-  paymentMethod: string;
-  paymentDate: string;
-  financialAccountId?: string | null;
-  [key: string]: unknown;
+  amount: number;
+  paidOn: string;
+  paymentMethod: RecordPaymentMethod;
+  financialAccountId: string;
+  reference: string | null;
+  createdAt: string;
 }
 
 export interface ManualIncomeRecord {
   id: string;
   customerName: string;
-  serviceCategory: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  serviceCategory: IncomeServiceCategory;
   description: string;
-  totalAmount: MoneyValue;
-  amountReceived: MoneyValue;
-  outstandingBalance: MoneyValue;
-  status: BalanceStatus;
+  totalAmount: number;
   incomeDate: string;
-  payments?: ManualIncomePayment[];
-  [key: string]: unknown;
+  notes: string | null;
+  idempotencyKey: string | null;
+  recordedBy: string;
+  createdAt: string;
+  updatedAt: string;
+  amountReceived: number;
+  outstandingBalance: number;
+  status: BalanceStatus;
+  payments: ManualIncomePayment[];
 }
 
 export interface CreateManualIncomePayload {
   customerName: string;
-  serviceCategory: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  serviceCategory: IncomeServiceCategory;
   description: string;
-  totalAmount: MoneyValue;
-  amountReceived?: MoneyValue;
-  incomeDate: string;
+  totalAmount: number;
+  amountReceived?: number;
   paymentMethod?: RecordPaymentMethod;
   financialAccountId?: string;
   paymentDate?: string;
+  paymentReference?: string | null;
+  incomeDate: string;
+  notes?: string | null;
+}
+
+export interface UpdateManualIncomePayload {
+  customerName?: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  serviceCategory?: IncomeServiceCategory;
+  description?: string;
+  totalAmount?: number;
+  incomeDate?: string;
+  notes?: string | null;
 }
 
 export interface AddManualIncomePaymentPayload {
-  amount: MoneyValue;
+  amount: number;
   paidOn: string;
   paymentMethod: RecordPaymentMethod;
   financialAccountId: string;
+  reference?: string | null;
 }
 
-export const getBookkeepingIncome = () =>
-  apiGet<IncomeListData>(`${BOOKKEEPING_BASE}/income`);
+export const getBookkeepingIncome = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
+  apiGet<IncomeListData>(
+    `${BOOKKEEPING_BASE}/income${queryString({
+      ...range,
+      limit,
+      offset,
+    })}`,
+  );
 
-export const getBookingIncome = () =>
-  apiGet<BookingIncomeListData>(`${BOOKKEEPING_BASE}/income/bookings`);
+export const getBookingIncome = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
+  apiGet<BookingIncomeListData>(
+    `${BOOKKEEPING_BASE}/income/bookings${queryString({
+      ...range,
+      limit,
+      offset,
+    })}`,
+  );
 
 export const getManualIncome = (id: string) =>
-  apiGet<ManualIncomeRecord>(`${BOOKKEEPING_BASE}/income/manual/${id}`);
+  apiGet<ManualIncomeRecord>(
+    `${BOOKKEEPING_BASE}/income/manual/${id}`,
+  );
 
 export const createManualIncome = (payload: CreateManualIncomePayload) =>
   apiPostWithIdempotency<ManualIncomeRecord>(
     `${BOOKKEEPING_BASE}/income/manual`,
+    payload,
+  );
+
+export const updateManualIncome = (
+  id: string,
+  payload: UpdateManualIncomePayload,
+) =>
+  apiPatch<ManualIncomeRecord>(
+    `${BOOKKEEPING_BASE}/income/manual/${id}`,
     payload,
   );
 
@@ -199,65 +324,109 @@ export const addManualIncomePayment = (
 // Expenses
 // ------------------------------------------
 
+export interface ExpensePayment {
+  id: string;
+  amount: number;
+  paidOn: string;
+  paymentMethod: RecordPaymentMethod;
+  financialAccountId: string;
+  reference: string | null;
+  proofUrl: string | null;
+}
+
 export interface ExpenseRecord {
   id: string;
   categoryId: string;
-  categoryName?: string;
+  categoryName: string;
   description: string;
-  totalAmount: MoneyValue;
-  amountPaid: MoneyValue;
-  outstandingBalance: MoneyValue;
+  totalAmount: BookkeepingNumeric;
+  amountPaid: BookkeepingNumeric;
+  outstandingBalance: BookkeepingNumeric;
   status: BalanceStatus;
   expenseDate: string;
-  dueDate?: string | null;
-  vendorId?: string | null;
-  vendorName?: string | null;
-  receiptUrl?: string | null;
-  serviceCategory?: string | null;
+  dueDate: string | null;
+  vendorId: string | null;
+  vendorName: string | null;
+  serviceCategory: ExpenseServiceCategory | null;
+  notes: string | null;
+  receiptUrl: string | null;
+  recurringBillId: string | null;
+  idempotencyKey: string | null;
+  recordedBy: string;
+  createdAt: string;
+  updatedAt: string;
   payments?: ExpensePayment[];
-  [key: string]: unknown;
-}
-
-export interface ExpensePayment {
-  id: string;
-  amount: MoneyValue;
-  paidOn: string;
-  paymentMethod: string;
-  financialAccountId: string;
-  [key: string]: unknown;
 }
 
 export interface CreateExpensePayload {
   categoryId: string;
-  description: string;
-  totalAmount: MoneyValue;
-  amountPaid?: MoneyValue;
+  description?: string;
+  totalAmount: number;
+  amountPaid?: number;
   expenseDate: string;
-  dueDate?: string;
-  vendorId?: string;
-  receiptUrl?: string;
-  serviceCategory?: string;
+  vendorId?: string | null;
+  serviceCategory?: ExpenseServiceCategory | null;
+  notes?: string | null;
+  receiptUrl?: string | null;
   paymentMethod?: RecordPaymentMethod;
   financialAccountId?: string;
   paymentDate?: string;
+  paymentReference?: string | null;
+}
+
+export interface UpdateExpensePayload {
+  categoryId?: string;
+  description?: string;
+  totalAmount?: number;
+  expenseDate?: string;
+  dueDate?: string | null;
+  vendorId?: string | null;
+  serviceCategory?: ExpenseServiceCategory | null;
+  notes?: string | null;
+  receiptUrl?: string | null;
 }
 
 export interface AddExpensePaymentPayload {
-  amount: MoneyValue;
+  amount: number;
   paidOn: string;
   paymentMethod: RecordPaymentMethod;
   financialAccountId: string;
+  reference?: string | null;
+  proofUrl?: string | null;
 }
 
-export const getBookkeepingExpenses = () =>
-  apiGet<Paginated<ExpenseRecord>>(`${BOOKKEEPING_BASE}/expenses`);
+export const getBookkeepingExpenses = (
+  range: DateRange = {},
+  categoryId?: string,
+  limit?: number,
+  offset?: number,
+) =>
+  apiGet<Paginated<ExpenseRecord>>(
+    `${BOOKKEEPING_BASE}/expenses${queryString({
+      ...range,
+      categoryId,
+      limit,
+      offset,
+    })}`,
+  );
 
 export const getBookkeepingExpense = (id: string) =>
-  apiGet<ExpenseRecord>(`${BOOKKEEPING_BASE}/expenses/${id}`);
+  apiGet<ExpenseRecord>(
+    `${BOOKKEEPING_BASE}/expenses/${id}`,
+  );
 
 export const createExpense = (payload: CreateExpensePayload) =>
   apiPostWithIdempotency<ExpenseRecord>(
     `${BOOKKEEPING_BASE}/expenses`,
+    payload,
+  );
+
+export const updateExpense = (
+  id: string,
+  payload: UpdateExpensePayload,
+) =>
+  apiPatch<ExpenseRecord>(
+    `${BOOKKEEPING_BASE}/expenses/${id}`,
     payload,
   );
 
@@ -277,18 +446,24 @@ export const addExpensePayment = (
 export interface ExpenseCategory {
   id: string;
   name: string;
-  description?: string | null;
-  isActive?: boolean;
-  [key: string]: unknown;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateExpenseCategoryPayload {
   name: string;
-  description?: string;
+}
+
+export interface UpdateExpenseCategoryPayload {
+  name?: string;
+  isActive?: boolean;
 }
 
 export const getExpenseCategories = () =>
-  apiGet<ExpenseCategory[]>(`${BOOKKEEPING_BASE}/expense-categories`);
+  apiGet<ExpenseCategory[]>(
+    `${BOOKKEEPING_BASE}/expense-categories`,
+  );
 
 export const createExpenseCategory = (
   payload: CreateExpenseCategoryPayload,
@@ -300,7 +475,7 @@ export const createExpenseCategory = (
 
 export const updateExpenseCategory = (
   id: string,
-  payload: Partial<CreateExpenseCategoryPayload>,
+  payload: UpdateExpenseCategoryPayload,
 ) =>
   apiPatch<ExpenseCategory>(
     `${BOOKKEEPING_BASE}/expense-categories/${id}`,
@@ -311,67 +486,112 @@ export const updateExpenseCategory = (
 // Transactions
 // ------------------------------------------
 
+export type TransactionType =
+  | "income"
+  | "expense"
+  | "refund"
+  | "transfer"
+  | "paystack_fee";
+
 export interface TransactionRecord {
-  id: string;
-  type: string;
-  amount: MoneyValue;
-  description?: string | null;
-  paymentMethod?: string | null;
+  transactionId: string;
   transactionDate: string;
-  reference?: string | null;
-  [key: string]: unknown;
+  transactionType: TransactionType | string;
+  direction: string;
+  amount: string;
+  paymentMethod: string | null;
+  financialAccountId: string | null;
+  sourceType: string;
+  sourceId: string | null;
+  bookingType: string | null;
+  bookingId: string | null;
+  description: string;
+  fromAccountId: string | null;
+  toAccountId: string | null;
 }
 
-export const getBookkeepingTransactions = () =>
-  apiGet<Paginated<TransactionRecord>>(
-    `${BOOKKEEPING_BASE}/transactions`,
+export interface TransactionListData
+  extends Paginated<TransactionRecord> {}
+
+export const getBookkeepingTransactions = (
+  range: DateRange = {},
+  type?: string,
+  limit?: number,
+  offset?: number,
+) =>
+  apiGet<TransactionListData>(
+    `${BOOKKEEPING_BASE}/transactions${queryString({
+      ...range,
+      type,
+      limit,
+      offset,
+    })}`,
   );
 
 // ------------------------------------------
-// Vendors
+// Vendors and Vendor Payments
 // ------------------------------------------
 
 export interface Vendor {
   id: string;
   name: string;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  notes?: string | null;
-  [key: string]: unknown;
+  contactPerson: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  notes: string | null;
+  isActive: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateVendorPayload {
   name: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  notes?: string;
+  contactPerson?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  isActive?: boolean;
 }
 
+export type UpdateVendorPayload = Partial<CreateVendorPayload>;
+
 export interface VendorPaymentHistoryRow {
+  sourceType: "expense";
   id: string;
-  amount: MoneyValue;
-  paymentDate: string;
-  description?: string | null;
-  [key: string]: unknown;
+  amount: string;
+  paidOn: string;
+  paymentMethod: RecordPaymentMethod;
+  reference: string | null;
+  description: string;
 }
 
 export const getBookkeepingVendors = () =>
   apiGet<Vendor[]>(`${BOOKKEEPING_BASE}/vendors`);
 
 export const createVendor = (payload: CreateVendorPayload) =>
-  apiPost<Vendor>(`${BOOKKEEPING_BASE}/vendors`, payload);
+  apiPost<Vendor>(
+    `${BOOKKEEPING_BASE}/vendors`,
+    payload,
+  );
 
 export const updateVendor = (
   id: string,
-  payload: Partial<CreateVendorPayload>,
+  payload: UpdateVendorPayload,
 ) =>
-  apiPatch<Vendor>(`${BOOKKEEPING_BASE}/vendors/${id}`, payload);
+  apiPatch<Vendor>(
+    `${BOOKKEEPING_BASE}/vendors/${id}`,
+    payload,
+  );
 
-export const getVendorPayments = (id: string) =>
+export const getVendorPayments = (
+  id: string,
+  range: DateRange = {},
+) =>
   apiGet<VendorPaymentHistoryRow[]>(
-    `${BOOKKEEPING_BASE}/vendors/${id}/payments`,
+    `${BOOKKEEPING_BASE}/vendors/${id}/payments${queryString(range)}`,
   );
 
 // ------------------------------------------
@@ -385,38 +605,30 @@ export interface FinancialAccount {
   name: string;
   accountType: AccountType;
   currency: string;
-  openingBalance: MoneyValue;
-  ledgerBalance: MoneyValue;
+  systemKey: string | null;
+  notes: string | null;
   isActive: boolean;
-  [key: string]: unknown;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ledgerBalance: string | null;
 }
 
 export interface CreateFinancialAccountPayload {
   name: string;
   accountType: AccountType;
-  currency: string;
-  openingBalance?: MoneyValue;
+  currency?: string;
+  notes?: string | null;
+  isActive?: boolean;
 }
 
-export interface TransferPayload {
-  fromAccountId: string;
-  toAccountId: string;
-  amount: MoneyValue;
-  transferDate: string;
-  description?: string;
-}
-
-export interface AccountTransfer {
-  id: string;
-  fromAccountId: string;
-  toAccountId: string;
-  amount: MoneyValue;
-  transferDate: string;
-  [key: string]: unknown;
-}
+export type UpdateFinancialAccountPayload =
+  Partial<CreateFinancialAccountPayload>;
 
 export const getFinancialAccounts = () =>
-  apiGet<FinancialAccount[]>(`${BOOKKEEPING_BASE}/accounts`);
+  apiGet<FinancialAccount[]>(
+    `${BOOKKEEPING_BASE}/accounts`,
+  );
 
 export const createFinancialAccount = (
   payload: CreateFinancialAccountPayload,
@@ -428,14 +640,42 @@ export const createFinancialAccount = (
 
 export const updateFinancialAccount = (
   id: string,
-  payload: Partial<CreateFinancialAccountPayload>,
+  payload: UpdateFinancialAccountPayload,
 ) =>
   apiPatch<FinancialAccount>(
     `${BOOKKEEPING_BASE}/accounts/${id}`,
     payload,
   );
 
-export const createAccountTransfer = (payload: TransferPayload) =>
+// ------------------------------------------
+// Account Transfers
+// ------------------------------------------
+
+export interface AccountTransfer {
+  id: string;
+  fromAccountId: string;
+  toAccountId: string;
+  amount: string;
+  transferDate: string;
+  reference: string | null;
+  notes: string | null;
+  idempotencyKey: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface TransferPayload {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  transferDate: string;
+  reference?: string | null;
+  notes?: string | null;
+}
+
+export const createAccountTransfer = (
+  payload: TransferPayload,
+) =>
   apiPostWithIdempotency<AccountTransfer>(
     `${BOOKKEEPING_BASE}/transfers`,
     payload,
@@ -451,29 +691,37 @@ export interface BudgetPerformance {
   id: string;
   name: string;
   categoryId: string;
-  categoryName?: string;
-  periodType: BudgetPeriodType;
+  amount: string;
   startDate: string;
   endDate: string;
-  budgetAmount: MoneyValue;
-  actualSpent: MoneyValue;
-  remaining: MoneyValue;
-  overBudget: boolean;
-  spendingPercentage: number;
-  [key: string]: unknown;
+  periodType: BudgetPeriodType;
+  notes: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  categoryName: string;
+  actualSpent: string;
+  remaining: string;
+  overBudget: string;
+  spendingPercentage: string;
 }
 
 export interface CreateBudgetPayload {
   name: string;
   categoryId: string;
-  periodType: BudgetPeriodType;
+  amount: number;
   startDate: string;
   endDate: string;
-  budgetAmount: MoneyValue;
+  periodType: BudgetPeriodType;
+  notes?: string | null;
 }
 
-export const getBookkeepingBudgets = () =>
-  apiGet<BudgetPerformance[]>(`${BOOKKEEPING_BASE}/budgets`);
+export type UpdateBudgetPayload = Partial<CreateBudgetPayload>;
+
+export const getBookkeepingBudgets = (range: DateRange = {}) =>
+  apiGet<BudgetPerformance[]>(
+    `${BOOKKEEPING_BASE}/budgets${queryString(range)}`,
+  );
 
 export const createBudget = (payload: CreateBudgetPayload) =>
   apiPost<BudgetPerformance>(
@@ -483,7 +731,7 @@ export const createBudget = (payload: CreateBudgetPayload) =>
 
 export const updateBudget = (
   id: string,
-  payload: Partial<CreateBudgetPayload>,
+  payload: UpdateBudgetPayload,
 ) =>
   apiPatch<BudgetPerformance>(
     `${BOOKKEEPING_BASE}/budgets/${id}`,
@@ -504,28 +752,41 @@ export interface RecurringBill {
   id: string;
   name: string;
   categoryId: string;
-  description: string;
-  amount: MoneyValue;
+  vendorId: string | null;
+  amount: string;
   frequency: BillFrequency;
   nextDueDate: string;
+  startDate: string;
+  endDate: string | null;
+  notes: string | null;
   isActive: boolean;
-  vendorId?: string | null;
-  [key: string]: unknown;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  categoryName: string;
+  vendorName: string | null;
 }
 
 export interface CreateRecurringBillPayload {
   name: string;
   categoryId: string;
-  description: string;
-  amount: MoneyValue;
+  vendorId?: string | null;
+  amount: number;
   frequency: BillFrequency;
   nextDueDate: string;
-  vendorId?: string;
+  startDate: string;
+  endDate?: string | null;
+  notes?: string | null;
   isActive?: boolean;
 }
 
+export type UpdateRecurringBillPayload =
+  Partial<CreateRecurringBillPayload>;
+
 export const getRecurringBills = () =>
-  apiGet<RecurringBill[]>(`${BOOKKEEPING_BASE}/recurring-bills`);
+  apiGet<RecurringBill[]>(
+    `${BOOKKEEPING_BASE}/recurring-bills`,
+  );
 
 export const createRecurringBill = (
   payload: CreateRecurringBillPayload,
@@ -537,7 +798,7 @@ export const createRecurringBill = (
 
 export const updateRecurringBill = (
   id: string,
-  payload: Partial<CreateRecurringBillPayload>,
+  payload: UpdateRecurringBillPayload,
 ) =>
   apiPatch<RecurringBill>(
     `${BOOKKEEPING_BASE}/recurring-bills/${id}`,
@@ -550,52 +811,69 @@ export const generateRecurringBillExpense = (id: string) =>
   );
 
 // ------------------------------------------
-// Refunds
+// Refunds and Refund Payments
 // ------------------------------------------
 
 export type RefundStatus =
   | "pending"
   | "approved"
   | "rejected"
-  | "partially_paid"
   | "paid";
 
 export interface RefundRecord {
   id: string;
+  bookingType: "studio" | "shared_service";
   bookingId: string;
-  bookingReference?: string | null;
-  customerName?: string | null;
-  requestedAmount: MoneyValue;
-  approvedAmount?: MoneyValue | null;
-  paidAmount: MoneyValue;
-  outstandingAmount?: MoneyValue;
-  status: RefundStatus | string;
-  reason?: string | null;
+  sourcePaymentId: string | null;
+  amount: string;
+  policyPercentage: string | null;
+  calculatedAmount: string | null;
+  exceedsReceived: boolean;
+  reason: string;
+  decisionNote: string | null;
+  refundDate: string | null;
+  status: RefundStatus;
+  paymentMethod: RecordPaymentMethod | null;
+  financialAccountId: string | null;
+  proofUrl: string | null;
+  idempotencyKey: string;
+  recordedBy: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   createdAt: string;
-  [key: string]: unknown;
+  updatedAt: string;
 }
 
 export interface CreateRefundPayload {
+  bookingType: "studio" | "shared_service";
   bookingId: string;
-  amount: MoneyValue;
-  reason?: string;
+  sourcePaymentId?: string | null;
+  amount?: number;
+  reason: string;
 }
 
 export interface RefundDecisionPayload {
-  amount?: MoneyValue;
   reason?: string;
 }
 
 export interface RefundPaymentPayload {
-  amount: MoneyValue;
-  paidOn: string;
+  amount: number;
+  refundDate: string;
   paymentMethod: RecordPaymentMethod;
   financialAccountId: string;
-  proofUrl?: string;
+  proofUrl?: string | null;
 }
 
-export const getBookkeepingRefunds = () =>
-  apiGet<Paginated<RefundRecord>>(`${BOOKKEEPING_BASE}/refunds`);
+export const getBookkeepingRefunds = (
+  range: DateRange = {},
+  status?: RefundStatus,
+) =>
+  apiGet<RefundRecord[]>(
+    `${BOOKKEEPING_BASE}/refunds${queryString({
+      ...range,
+      status,
+    })}`,
+  );
 
 export const createRefund = (payload: CreateRefundPayload) =>
   apiPostWithIdempotency<RefundRecord>(
@@ -609,7 +887,7 @@ export const approveRefund = (
 ) =>
   apiPost<RefundRecord>(
     `${BOOKKEEPING_BASE}/refunds/${id}/approve`,
-    payload,
+    payload ?? {},
   );
 
 export const rejectRefund = (
@@ -618,7 +896,7 @@ export const rejectRefund = (
 ) =>
   apiPost<RefundRecord>(
     `${BOOKKEEPING_BASE}/refunds/${id}/reject`,
-    payload,
+    payload ?? {},
   );
 
 export const payRefund = (
@@ -648,13 +926,82 @@ export type BookkeepingReportName =
   | "budget-performance"
   | "service-profitability";
 
-export interface BookkeepingReport {
-  [key: string]: unknown;
+export interface ReportRange {
+  from: string;
+  to: string;
+  bookkeepingStartDate: string;
 }
 
-export const getBookkeepingReport = (name: BookkeepingReportName) =>
+export interface ProfitAndLossReport {
+  range: ReportRange;
+  income: number;
+  expenses: number;
+  refunds: number;
+  paystackFees: number;
+  netProfit: number;
+}
+
+export interface MonthlyReportItem extends MonthlyOverview {}
+
+export interface YearlyReportItem {
+  year: number;
+  income: number;
+  expenses: number;
+  refunds: number;
+  paystackFees: number;
+  profit: number;
+}
+
+export interface IncomeByServiceReportItem {
+  label: string;
+  amount: string;
+}
+
+export interface ExpensesByCategoryReportItem {
+  label: string;
+  amount: string;
+}
+
+export interface PaymentMethodsReportItem {
+  paymentMethod: string;
+  amount: string;
+  count: number;
+}
+
+export interface OutstandingBookingReportItem {
+  bookingType: string;
+  bookingId: string;
+  bookingReference: string;
+  total: number;
+  received: number;
+  outstanding: number;
+}
+
+export interface ServiceProfitabilityReportItem {
+  serviceCategory: string;
+  income: string;
+  directExpenses: string;
+  contribution: string;
+}
+
+export type BookkeepingReport =
+  | ProfitAndLossReport
+  | { range: ReportRange; items: MonthlyReportItem[] }
+  | { range: ReportRange; items: YearlyReportItem[] }
+  | { range: ReportRange; items: IncomeByServiceReportItem[] }
+  | { range: ReportRange; items: ExpensesByCategoryReportItem[] }
+  | { range: ReportRange; items: PaymentMethodsReportItem[] }
+  | { range: ReportRange; items: RefundRecord[] }
+  | { range: ReportRange; items: OutstandingBookingReportItem[] }
+  | { range: ReportRange; items: BudgetPerformance[] }
+  | { range: ReportRange; items: ServiceProfitabilityReportItem[] };
+
+export const getBookkeepingReport = (
+  name: BookkeepingReportName,
+  range: DateRange = {},
+) =>
   apiGet<BookkeepingReport>(
-    `${BOOKKEEPING_BASE}/reports/${name}`,
+    `${BOOKKEEPING_BASE}/reports/${name}${queryString(range)}`,
   );
 
 // ------------------------------------------
@@ -663,15 +1010,31 @@ export const getBookkeepingReport = (name: BookkeepingReportName) =>
 
 export interface ActivityRecord {
   id: string;
+  actorId: string;
   action: string;
-  description?: string | null;
-  adminName?: string | null;
+  entityType: string;
+  entityId: string | null;
+  details: Record<string, unknown>;
   createdAt: string;
-  [key: string]: unknown;
+  actorName: string;
+  actorEmail: string;
 }
 
-export const getBookkeepingActivity = () =>
-  apiGet<Paginated<ActivityRecord>>(`${BOOKKEEPING_BASE}/activity`);
+export interface ActivityListData
+  extends Paginated<ActivityRecord> {}
+
+export const getBookkeepingActivity = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
+  apiGet<ActivityListData>(
+    `${BOOKKEEPING_BASE}/activity${queryString({
+      ...range,
+      limit,
+      offset,
+    })}`,
+  );
 
 // ------------------------------------------
 // Query Keys
@@ -681,7 +1044,8 @@ export const bookkeepingKeys = {
   all: ["bookkeeping"] as const,
   overview: () => [...bookkeepingKeys.all, "overview"] as const,
   income: () => [...bookkeepingKeys.all, "income"] as const,
-  bookingIncome: () => [...bookkeepingKeys.all, "booking-income"] as const,
+  bookingIncome: () =>
+    [...bookkeepingKeys.all, "booking-income"] as const,
   manualIncome: (id: string) =>
     [...bookkeepingKeys.all, "manual-income", id] as const,
   expenses: () => [...bookkeepingKeys.all, "expenses"] as const,
@@ -708,16 +1072,24 @@ export const bookkeepingKeys = {
 // Query Hooks
 // ------------------------------------------
 
-export const useBookkeepingIncome = () =>
+export const useBookkeepingIncome = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.income(),
-    queryFn: getBookkeepingIncome,
+    queryKey: [...bookkeepingKeys.income(), range, limit, offset],
+    queryFn: () => getBookkeepingIncome(range, limit, offset),
   });
 
-export const useBookingIncome = () =>
+export const useBookingIncome = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.bookingIncome(),
-    queryFn: getBookingIncome,
+    queryKey: [...bookkeepingKeys.bookingIncome(), range, limit, offset],
+    queryFn: () => getBookingIncome(range, limit, offset),
   });
 
 export const useManualIncome = (id: string) =>
@@ -727,10 +1099,16 @@ export const useManualIncome = (id: string) =>
     enabled: !!id,
   });
 
-export const useBookkeepingExpenses = () =>
+export const useBookkeepingExpenses = (
+  range: DateRange = {},
+  categoryId?: string,
+  limit?: number,
+  offset?: number,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.expenses(),
-    queryFn: getBookkeepingExpenses,
+    queryKey: [...bookkeepingKeys.expenses(), range, categoryId, limit, offset],
+    queryFn: () =>
+      getBookkeepingExpenses(range, categoryId, limit, offset),
   });
 
 export const useBookkeepingExpense = (id: string) =>
@@ -746,10 +1124,16 @@ export const useExpenseCategories = () =>
     queryFn: getExpenseCategories,
   });
 
-export const useBookkeepingTransactions = () =>
+export const useBookkeepingTransactions = (
+  range: DateRange = {},
+  type?: string,
+  limit?: number,
+  offset?: number,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.transactions(),
-    queryFn: getBookkeepingTransactions,
+    queryKey: [...bookkeepingKeys.transactions(), range, type, limit, offset],
+    queryFn: () =>
+      getBookkeepingTransactions(range, type, limit, offset),
   });
 
 export const useBookkeepingVendors = () =>
@@ -758,10 +1142,13 @@ export const useBookkeepingVendors = () =>
     queryFn: getBookkeepingVendors,
   });
 
-export const useVendorPayments = (id: string) =>
+export const useVendorPayments = (
+  id: string,
+  range: DateRange = {},
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.vendorPayments(id),
-    queryFn: () => getVendorPayments(id),
+    queryKey: [...bookkeepingKeys.vendorPayments(id), range],
+    queryFn: () => getVendorPayments(id, range),
     enabled: !!id,
   });
 
@@ -771,10 +1158,10 @@ export const useFinancialAccounts = () =>
     queryFn: getFinancialAccounts,
   });
 
-export const useBookkeepingBudgets = () =>
+export const useBookkeepingBudgets = (range: DateRange = {}) =>
   useQuery({
-    queryKey: bookkeepingKeys.budgets(),
-    queryFn: getBookkeepingBudgets,
+    queryKey: [...bookkeepingKeys.budgets(), range],
+    queryFn: () => getBookkeepingBudgets(range),
   });
 
 export const useRecurringBills = () =>
@@ -783,36 +1170,63 @@ export const useRecurringBills = () =>
     queryFn: getRecurringBills,
   });
 
-export const useBookkeepingRefunds = () =>
+export const useBookkeepingRefunds = (
+  range: DateRange = {},
+  status?: RefundStatus,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.refunds(),
-    queryFn: getBookkeepingRefunds,
+    queryKey: [...bookkeepingKeys.refunds(), range, status],
+    queryFn: () => getBookkeepingRefunds(range, status),
   });
 
-export const useBookkeepingReport = (name: BookkeepingReportName) =>
+export const useBookkeepingReport = (
+  name: BookkeepingReportName,
+  range: DateRange = {},
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.report(name),
-    queryFn: () => getBookkeepingReport(name),
+    queryKey: [...bookkeepingKeys.report(name), range],
+    queryFn: () => getBookkeepingReport(name, range),
   });
 
-export const useBookkeepingActivity = () =>
+export const useBookkeepingActivity = (
+  range: DateRange = {},
+  limit?: number,
+  offset?: number,
+) =>
   useQuery({
-    queryKey: bookkeepingKeys.activity(),
-    queryFn: getBookkeepingActivity,
+    queryKey: [...bookkeepingKeys.activity(), range, limit, offset],
+    queryFn: () => getBookkeepingActivity(range, limit, offset),
   });
 
 // ------------------------------------------
 // Mutation Hooks
 // ------------------------------------------
 
+const invalidateBookkeeping = (
+  queryClient: ReturnType<typeof useQueryClient>,
+) => queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
+
 export const useCreateManualIncome = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: createManualIncome,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
+  });
+};
+
+export const useUpdateManualIncome = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateManualIncomePayload;
+    }) => updateManualIncome(id, payload),
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -827,9 +1241,7 @@ export const useAddManualIncomePayment = () => {
       id: string;
       payload: AddManualIncomePaymentPayload;
     }) => addManualIncomePayment(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -838,9 +1250,22 @@ export const useCreateExpense = () => {
 
   return useMutation({
     mutationFn: createExpense,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
+  });
+};
+
+export const useUpdateExpense = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateExpensePayload;
+    }) => updateExpense(id, payload),
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -855,9 +1280,7 @@ export const useAddExpensePayment = () => {
       id: string;
       payload: AddExpensePaymentPayload;
     }) => addExpensePayment(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -866,11 +1289,10 @@ export const useCreateExpenseCategory = () => {
 
   return useMutation({
     mutationFn: createExpenseCategory,
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.expenseCategories(),
-      });
-    },
+      }),
   });
 };
 
@@ -883,13 +1305,12 @@ export const useUpdateExpenseCategory = () => {
       payload,
     }: {
       id: string;
-      payload: Partial<CreateExpenseCategoryPayload>;
+      payload: UpdateExpenseCategoryPayload;
     }) => updateExpenseCategory(id, payload),
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.expenseCategories(),
-      });
-    },
+      }),
   });
 };
 
@@ -898,11 +1319,10 @@ export const useCreateVendor = () => {
 
   return useMutation({
     mutationFn: createVendor,
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.vendors(),
-      });
-    },
+      }),
   });
 };
 
@@ -915,13 +1335,12 @@ export const useUpdateVendor = () => {
       payload,
     }: {
       id: string;
-      payload: Partial<CreateVendorPayload>;
+      payload: UpdateVendorPayload;
     }) => updateVendor(id, payload),
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.vendors(),
-      });
-    },
+      }),
   });
 };
 
@@ -930,9 +1349,10 @@ export const useCreateFinancialAccount = () => {
 
   return useMutation({
     mutationFn: createFinancialAccount,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.accounts() });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: bookkeepingKeys.accounts(),
+      }),
   });
 };
 
@@ -945,11 +1365,12 @@ export const useUpdateFinancialAccount = () => {
       payload,
     }: {
       id: string;
-      payload: Partial<CreateFinancialAccountPayload>;
+      payload: UpdateFinancialAccountPayload;
     }) => updateFinancialAccount(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.accounts() });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: bookkeepingKeys.accounts(),
+      }),
   });
 };
 
@@ -958,9 +1379,7 @@ export const useCreateAccountTransfer = () => {
 
   return useMutation({
     mutationFn: createAccountTransfer,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -969,9 +1388,10 @@ export const useCreateBudget = () => {
 
   return useMutation({
     mutationFn: createBudget,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.budgets() });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: bookkeepingKeys.budgets(),
+      }),
   });
 };
 
@@ -984,11 +1404,12 @@ export const useUpdateBudget = () => {
       payload,
     }: {
       id: string;
-      payload: Partial<CreateBudgetPayload>;
+      payload: UpdateBudgetPayload;
     }) => updateBudget(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.budgets() });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: bookkeepingKeys.budgets(),
+      }),
   });
 };
 
@@ -997,11 +1418,10 @@ export const useCreateRecurringBill = () => {
 
   return useMutation({
     mutationFn: createRecurringBill,
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.recurringBills(),
-      });
-    },
+      }),
   });
 };
 
@@ -1014,13 +1434,12 @@ export const useUpdateRecurringBill = () => {
       payload,
     }: {
       id: string;
-      payload: Partial<CreateRecurringBillPayload>;
+      payload: UpdateRecurringBillPayload;
     }) => updateRecurringBill(id, payload),
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: bookkeepingKeys.recurringBills(),
-      });
-    },
+      }),
   });
 };
 
@@ -1029,9 +1448,7 @@ export const useGenerateRecurringBillExpense = () => {
 
   return useMutation({
     mutationFn: generateRecurringBillExpense,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -1040,9 +1457,7 @@ export const useCreateRefund = () => {
 
   return useMutation({
     mutationFn: createRefund,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -1057,9 +1472,7 @@ export const useApproveRefund = () => {
       id: string;
       payload?: RefundDecisionPayload;
     }) => approveRefund(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -1074,9 +1487,7 @@ export const useRejectRefund = () => {
       id: string;
       payload?: RefundDecisionPayload;
     }) => rejectRefund(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
 
@@ -1091,8 +1502,6 @@ export const usePayRefund = () => {
       id: string;
       payload: RefundPaymentPayload;
     }) => payRefund(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookkeepingKeys.all });
-    },
+    onSuccess: () => invalidateBookkeeping(queryClient),
   });
 };
